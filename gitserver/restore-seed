@@ -1,0 +1,22 @@
+#!/bin/sh
+# restore-seed MESSAGE
+#
+# Commits the seed content back onto main: a revert to the starting state.
+set -eu
+message="$1"
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+git clone -q "$REPO" "$work"
+find "$work" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+cp -R /seed/. "$work"/
+
+cd "$work"
+git add -A
+if git diff --cached --quiet; then
+  echo "no change: main stays at $(git rev-parse --short HEAD)"
+  exit 0
+fi
+git commit -q -m "$message"
+git push -q origin HEAD:main
+echo "main is now $(git rev-parse --short HEAD): $message"

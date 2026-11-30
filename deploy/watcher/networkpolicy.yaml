@@ -1,0 +1,16 @@
+# Nothing in the cluster may open a connection to the watcher. The dashboard
+# is reached by port-forward, which enters through the kubelet, not the pod
+# network.
+#
+# This only has effect on a CNI that enforces NetworkPolicy. `make
+# verify-oblivious` reports whether this cluster's does.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: oblivious-system
+  labels:
+    app.kubernetes.io/part-of: oblivious
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]

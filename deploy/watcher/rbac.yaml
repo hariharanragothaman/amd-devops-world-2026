@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: watcher
+  namespace: oblivious-system
+  labels:
+    app.kubernetes.io/part-of: oblivious
+---
+# Read-only, and only the kinds of state the detectors infer from.
+# No pods/exec, pods/proxy or pods/portforward: the watcher has no way to
+# reach into a worker even if it wanted to.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: oblivious-watcher
+  labels:
+    app.kubernetes.io/part-of: oblivious
+rules:
+  - apiGroups: [coordination.k8s.io]
+    resources: [leases]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch]
+  - apiGroups: [shop.example.com]
+    resources: [widgets]
+    verbs: [get, list, watch]
+  # The objects the Git repository describes, by name. Naming them keeps the
+  # watcher from reading every ConfigMap in the cluster; the cost is that a
+  # new object in the repository needs a line here before it can be compared.
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [feature-flags]
+    verbs: [get]
+---
+# A ClusterRoleBinding rather than a RoleBinding in each watched namespace:
+# a RoleBinding would be an object in the workers' namespace that names the
+# watcher. The cost is that these grants apply in every namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: oblivious-watcher
+  labels:
+    app.kubernetes.io/part-of: oblivious
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: oblivious-watcher
+subjects:
+  - kind: ServiceAccount
+    name: watcher
+    namespace: oblivious-system

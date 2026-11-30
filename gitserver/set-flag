@@ -1,0 +1,40 @@
+#!/bin/sh
+# set-flag KEY VALUE MESSAGE [--fault]
+#
+# Commits one flag change to main, the way a merged pull request would, and
+# prints the lines the commit changed.
+#
+# --fault also adds the annotation that makes the syncer's render step hang.
+# It stands in for a change that pulls in a remote base which is then
+# fetched without a timeout.
+set -eu
+key="$1"
+value="$2"
+message="$3"
+fault="${4:-}"
+file=flags/feature-flags.yaml
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+git clone -q "$REPO" "$work"
+cd "$work"
+
+if ! grep -q "^  ${key}: " "$file"; then
+  echo "no flag named ${key} in ${file}" >&2
+  exit 1
+fi
+sed -i "s/^  ${key}: .*/  ${key}: \"${value}\"/" "$file"
+if [ "$fault" = "--fault" ] && ! grep -q "shop.example.com/fault" "$file"; then
+  awk '{ print } /^  name: / { print "  annotations:"; print "    shop.example.com/fault: hang" }' "$file" > "$file.new"
+  mv "$file.new" "$file"
+fi
+
+git add -A
+if git diff --cached --quiet; then
+  echo "no change: main stays at $(git rev-parse --short HEAD)"
+  exit 0
+fi
+git commit -q -m "$message"
+git push -q origin HEAD:main
+echo "main is now $(git rev-parse --short HEAD): $message"
+git show --format= --unified=0 HEAD | grep '^[+-][^+-]' | sed 's/^/  /'

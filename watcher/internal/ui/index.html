@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>oblivious watcher</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #14181f; --muted: #5b6573; --line: #dfe3e8;
+    --ok: #17803d; --ok-bg: #e3f6ea; --bad: #c62828; --bad-bg: #fdecec; --warn: #a15c00; --warn-bg: #fff3dc;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d1117; --panel: #161b22; --text: #e9edf2; --muted: #9aa5b1; --line: #2b323b;
+    --ok: #4cc671; --ok-bg: #12301d; --bad: #ff6b6b; --bad-bg: #3b1518; --warn: #f0b34a; --warn-bg: #36270d;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: clamp(15px, 1.05vw, 20px); }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; line-height: 1.4; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+           padding: 0.9rem 1.5rem; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 1.15rem; font-weight: 650; }
+  header h1 span { color: var(--muted); font-weight: 400; }
+  #poll { color: var(--muted); font-size: 0.85rem; text-align: right; }
+  #poll.stale { color: var(--bad); font-weight: 600; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; padding: 1.25rem 1.5rem; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1.1rem 1.25rem 1.25rem; min-width: 0; }
+  section h2 { margin: 0; font-size: 1.25rem; }
+  section .sub { margin: 0.15rem 0 0.9rem; color: var(--muted); font-size: 0.9rem; }
+  .verdict { border-radius: 8px; padding: 0.7rem 1rem; font-size: 1.5rem; font-weight: 700; margin-bottom: 1rem; }
+  .verdict.ok { background: var(--ok-bg); color: var(--ok); }
+  .verdict.bad { background: var(--bad-bg); color: var(--bad); }
+  .verdict.warn { background: var(--warn-bg); color: var(--warn); }
+  h3 { margin: 1.1rem 0 0.4rem; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+       font-weight: 600; padding: 0.3rem 0.5rem 0.3rem 0; border-bottom: 1px solid var(--line); }
+  td { padding: 0.55rem 0.5rem 0.55rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  td.name { font-family: var(--mono); font-size: 0.9rem; overflow-wrap: anywhere; }
+  td.num { font-family: var(--mono); font-size: 0.9rem; white-space: nowrap; }
+  .dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; margin-right: 0.5rem; }
+  .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); } .dot.warn { background: var(--warn); }
+  .signal { display: grid; grid-template-columns: auto 1fr auto; gap: 0 0.6rem; align-items: center;
+            padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
+  .signal:last-child { border-bottom: none; }
+  .signal .text { min-width: 0; }
+  .signal .subject { font-weight: 600; margin-right: 0.6rem; }
+  .signal .value { font-family: var(--mono); font-size: 0.88rem; color: var(--muted); overflow-wrap: anywhere; }
+  .signal .value.warn { color: var(--warn); } .signal .value.bad { color: var(--bad); }
+  .signal svg { width: 7rem; height: 1.6rem; }
+  .signal .dot { margin: 0; }
+  .finding { border: 1px solid var(--bad); border-left-width: 6px; border-radius: 8px; padding: 0.8rem 1rem; margin-top: 0.8rem; background: var(--bad-bg); }
+  .finding .head { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+  .finding .reason { font-weight: 700; color: var(--bad); font-size: 1.05rem; }
+  .finding .age { font-family: var(--mono); font-size: 0.85rem; color: var(--bad); white-space: nowrap; }
+  .finding .subject { font-weight: 600; margin-top: 0.1rem; }
+  .finding .summary { margin: 0.35rem 0 0.5rem; overflow-wrap: anywhere; }
+  .finding dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 0.9rem; margin: 0; font-size: 0.88rem; }
+  .finding dt { color: var(--muted); }
+  .finding dd { margin: 0; font-family: var(--mono); overflow-wrap: anywhere; }
+  .resolved { color: var(--muted); font-size: 0.88rem; padding: 0.3rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .resolved:last-child { border-bottom: none; }
+  .resolved b { color: var(--text); font-weight: 600; }
+  .error { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 0.6rem 0.9rem; margin-top: 0.6rem; font-size: 0.9rem; overflow-wrap: anywhere; }
+  .empty { color: var(--muted); padding: 0.4rem 0; }
+  footer { padding: 0 1.5rem 1.25rem; color: var(--muted); font-size: 0.8rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>oblivious <span>watcher</span></h1>
+  <div id="poll">connecting</div>
+</header>
+<main>
+  <section>
+    <h2>What the worker's layer says</h2>
+    <p class="sub">Pod phase, probe results and restarts, as each worker's kubelet reports them.</p>
+    <div id="pods-verdict" class="verdict ok">&nbsp;</div>
+    <table>
+      <thead><tr><th>Pod</th><th>Ready</th><th>Status</th><th>Restarts</th></tr></thead>
+      <tbody id="pods"></tbody>
+    </table>
+  </section>
+  <section>
+    <h2>What the oblivious layer says</h2>
+    <p class="sub">Inferred from state the workers leave behind. No worker is asked anything.</p>
+    <div id="findings-verdict" class="verdict ok">&nbsp;</div>
+    <div id="errors"></div>
+    <h3>Read on the last poll</h3>
+    <div id="signals"></div>
+    <div id="findings"></div>
+    <div id="resolved-wrap" hidden>
+      <h3>Recently resolved</h3>
+      <div id="resolved"></div>
+    </div>
+  </section>
+</main>
+<footer>Press T to switch between light and dark.</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var params = new URLSearchParams(location.search);
+  var theme = params.get('theme') || localStorage.getItem('theme') ||
+    (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  root.dataset.theme = theme;
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 't' || e.key === 'T') {
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('theme', root.dataset.theme);
+    }
+  });
+
+  var HISTORY = 90;   // matches the number of polls the watcher keeps per signal
+  var lastOK = 0;
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+
+  function duration(ms) {
+    var s = Math.max(0, Math.round(ms / 1000));
+    if (s < 60) return s + 's';
+    var m = Math.floor(s / 60);
+    if (m < 60) return m + 'm ' + (s % 60) + 's';
+    return Math.floor(m / 60) + 'h ' + (m % 60) + 'm';
+  }
+  function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+
+  function sparkline(values, level) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 100 28');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    var max = Math.max(5, Math.max.apply(null, values));
+    // Newest reading sits at the right edge; older ones scroll left.
+    var offset = HISTORY - values.length;
+    var pts = values.map(function (v, i) {
+      var x = ((offset + i) / (HISTORY - 1)) * 100;
+      return x.toFixed(1) + ',' + (26 - (v / max) * 24).toFixed(1);
+    }).join(' ');
+    var line = document.createElementNS(ns, 'polyline');
+    line.setAttribute('points', pts);
+    line.setAttribute('fill', 'none');
+    line.setAttribute('stroke', 'var(--' + (level === 'ok' ? 'ok' : level === 'warn' ? 'warn' : 'bad') + ')');
+    line.setAttribute('stroke-width', '2');
+    line.setAttribute('vector-effect', 'non-scaling-stroke');
+    svg.appendChild(line);
+    return svg;
+  }
+
+  function renderPods(state) {
+    var body = document.getElementById('pods');
+    var verdict = document.getElementById('pods-verdict');
+    clear(body);
+    var pods = state.pods || [];
+    var notReady = 0, restarts = 0;
+    pods.forEach(function (p) {
+      var good = p.ready && !p.terminating;
+      if (!good) notReady++;
+      restarts += p.restarts;
+      var tr = el('tr');
+      var name = el('td', 'name');
+      name.appendChild(el('span', 'dot ' + (good ? 'ok' : p.terminating ? 'warn' : 'bad')));
+      name.appendChild(document.createTextNode(p.name));
+      tr.appendChild(name);
+      tr.appendChild(el('td', 'num', p.readyContainers + '/' + p.containers));
+      tr.appendChild(el('td', 'num', p.terminating ? 'Terminating' : p.phase));
+      tr.appendChild(el('td', 'num', String(p.restarts)));
+      body.appendChild(tr);
+    });
+    if (state.podsError) {
+      verdict.className = 'verdict warn';
+      verdict.textContent = 'Cannot read pod status';
+    } else if (pods.length === 0) {
+      verdict.className = 'verdict warn';
+      verdict.textContent = 'No pods in ' + (state.namespaces || []).join(', ');
+    } else if (notReady === 0) {
+      verdict.className = 'verdict ok';
+      verdict.textContent = 'All ' + plural(pods.length, 'pod') + ' Ready, ' + plural(restarts, 'restart');
+    } else {
+      verdict.className = 'verdict bad';
+      verdict.textContent = notReady + ' of ' + plural(pods.length, 'pod') + ' not Ready';
+    }
+  }
+
+  function renderFindings(state) {
+    var now = new Date(state.now).getTime();
+    var active = state.active || [];
+    var failing = (state.detectors || []).filter(function (d) { return d.error; });
+    var verdict = document.getElementById('findings-verdict');
+
+    if (active.length > 0) {
+      verdict.className = 'verdict bad';
+      verdict.textContent = plural(active.length, 'finding') + ': work is stuck';
+    } else if (failing.length > 0 || state.podsError) {
+      verdict.className = 'verdict warn';
+      verdict.textContent = 'Cannot see: no verdict';
+    } else {
+      verdict.className = 'verdict ok';
+      verdict.textContent = 'No findings: work is progressing';
+    }
+
+    var errors = document.getElementById('errors');
+    clear(errors);
+    if (state.podsError) errors.appendChild(el('div', 'error', 'Pod snapshot failed: ' + state.podsError));
+    failing.forEach(function (d) {
+      errors.appendChild(el('div', 'error', 'The ' + d.name + ' detector cannot look: ' + d.error));
+    });
+
+    var list = document.getElementById('findings');
+    clear(list);
+    active.forEach(function (f) {
+      var card = el('div', 'finding');
+      var head = el('div', 'head');
+      head.appendChild(el('span', 'reason', f.reason));
+      head.appendChild(el('span', 'age', 'for ' + duration(now - new Date(f.firstSeen).getTime())));
+      card.appendChild(head);
+      card.appendChild(el('div', 'subject', f.subject));
+      card.appendChild(el('p', 'summary', f.summary));
+      var dl = el('dl');
+      (f.evidence || []).forEach(function (e) {
+        dl.appendChild(el('dt', null, e.key));
+        dl.appendChild(el('dd', null, e.value));
+      });
+      card.appendChild(dl);
+      list.appendChild(card);
+    });
+
+    var resolved = state.resolved || [];
+    document.getElementById('resolved-wrap').hidden = resolved.length === 0;
+    var rlist = document.getElementById('resolved');
+    clear(rlist);
+    resolved.slice(0, 5).forEach(function (f) {
+      var row = el('div', 'resolved');
+      row.appendChild(el('b', null, f.reason));
+      var lasted = new Date(f.resolvedAt).getTime() - new Date(f.firstSeen).getTime();
+      row.appendChild(document.createTextNode(' on ' + f.subject + ': resolved ' +
+        duration(now - new Date(f.resolvedAt).getTime()) + ' ago, after ' + duration(lasted)));
+      rlist.appendChild(row);
+    });
+  }
+
+  function renderSignals(state) {
+    var box = document.getElementById('signals');
+    clear(box);
+    var signals = state.signals || [];
+    if (signals.length === 0) {
+      box.appendChild(el('div', 'empty', 'Nothing read yet.'));
+      return;
+    }
+    var series = state.series || {};
+    signals.forEach(function (s) {
+      var row = el('div', 'signal');
+      row.appendChild(el('span', 'dot ' + s.level));
+      var text = el('div', 'text');
+      text.appendChild(el('span', 'subject', s.subject));
+      text.appendChild(el('span', 'value ' + s.level, s.value));
+      row.appendChild(text);
+      var values = series[s.subject];
+      if (values && values.length > 1) row.appendChild(sparkline(values.slice(-HISTORY), s.level));
+      box.appendChild(row);
+    });
+  }
+
+  function renderPoll(state) {
+    var poll = document.getElementById('poll');
+    poll.className = '';
+    if (!state.lastPoll) { poll.textContent = 'waiting for the first poll'; return; }
+    var age = new Date(state.now).getTime() - new Date(state.lastPoll).getTime();
+    poll.textContent = 'watching ' + (state.namespaces || []).join(', ') + ' every ' + state.pollInterval +
+      ' \u00b7 last poll ' + duration(age) + ' ago';
+  }
+
+  function tick() {
+    fetch('api/state', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (state) {
+        lastOK = Date.now();
+        renderPoll(state);
+        renderPods(state);
+        renderFindings(state);
+        renderSignals(state);
+      })
+      .catch(function () {
+        var poll = document.getElementById('poll');
+        poll.className = 'stale';
+        poll.textContent = lastOK ? 'lost contact with the watcher ' + duration(Date.now() - lastOK) + ' ago'
+                                  : 'cannot reach the watcher';
+      })
+      .finally(function () { setTimeout(tick, 1000); });
+  }
+  tick();
+})();
+</script>
+</body>
+</html>

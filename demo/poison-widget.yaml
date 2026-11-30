@@ -1,0 +1,10 @@
+# Scenario A. Reconciling this widget makes the operator call a dependency
+# with no deadline. The call never returns.
+apiVersion: shop.example.com/v1
+kind: Widget
+metadata:
+  name: holiday-sale
+  namespace: workers
+spec:
+  size: 5
+  fault: hang

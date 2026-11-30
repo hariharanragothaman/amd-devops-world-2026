@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - widget-crd.yaml
+  - widget-operator.yaml
+  - build-agent.yaml
+  - job-producer.yaml
+  - config-syncer.yaml

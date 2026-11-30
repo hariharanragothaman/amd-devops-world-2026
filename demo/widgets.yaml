@@ -1,0 +1,16 @@
+# Ordinary widgets the operator reconciles in the healthy state.
+apiVersion: shop.example.com/v1
+kind: Widget
+metadata:
+  name: homepage-banner
+  namespace: workers
+spec:
+  size: 3
+---
+apiVersion: shop.example.com/v1
+kind: Widget
+metadata:
+  name: checkout-button
+  namespace: workers
+spec:
+  size: 1

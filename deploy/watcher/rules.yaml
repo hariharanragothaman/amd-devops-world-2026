@@ -1,0 +1,55 @@
+# The watcher's rules. This ConfigMap exists only in the watcher's namespace.
+# The workers are given no copy: a worker that can read the check can pass it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: watcher-rules
+  namespace: oblivious-system
+  labels:
+    app.kubernetes.io/part-of: oblivious
+data:
+  rules.yaml: |
+    pollInterval: 2s
+
+    # Where the watched workers run.
+    namespaces: [workers]
+
+    lease:
+      # Not renewed for this many of the Lease's own durations. An ordinary
+      # handover takes up to one duration plus retry jitter, so stay at 2.
+      staleAfterDurations: 2
+      # The holder has resolved to no pod for this long.
+      holderGoneAfter: 15s
+
+    queue:
+      streams:
+        - stream: builds
+          # A claimed entry has gone this long without an ack ...
+          pendingIdleAfter: 10s
+          # ... while lag grew over this window, or already stands at minLag.
+          lagWindow: 10s
+          minLag: 5
+
+    progress:
+      resources:
+        - group: shop.example.com
+          version: v1
+          resource: widgets
+          # metadata.generation has been ahead of status.observedGeneration
+          # this long, with the controller recording no progress.
+          stuckAfter: 20s
+
+    gitops:
+      sources:
+        - name: shop-config
+          url: git://git.source.svc/shop-config.git
+          branch: main
+          path: flags
+          # Every manifest under the path is one object of this kind.
+          kind: ConfigMap
+          version: v1
+          resource: configmaps
+          namespace: workers
+          # A live object has differed from the manifest at the branch head
+          # for this long, and nothing has written to it in that time.
+          notAppliedAfter: 15s

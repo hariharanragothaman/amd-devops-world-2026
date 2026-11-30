@@ -1,0 +1,9 @@
+bin/
+.DS_Store
+
+# Screen recordings, and the recorded dashboard frames (`make record`
+# regenerates them; they run to several megabytes).
+*.mov
+*.mp4
+docs/fallback/frames/
+docs/fallback/frames.js
