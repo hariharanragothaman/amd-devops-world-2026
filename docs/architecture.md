@@ -382,7 +382,7 @@ controller used to be on this list. It is now scenario C.)
 | Scenario | State left behind | Compared against | Why not live |
 |---|---|---|---|
 | Operator's conditions are stale | apiserver audit log of its writes | The conditions it reported | Needs audit webhook flags on the apiserver; riskiest to stage |
-| LLM-backed worker | Tool calls, diffs, CI results, queue state | What the worker says it did | Covered in the closing section of the talk |
+| AI agent (an LLM-backed worker) | Tool calls, diffs, CI results, queue state | What the worker says it did | Argued in the closing section of the talk; not built |
 
 ## Layout
 

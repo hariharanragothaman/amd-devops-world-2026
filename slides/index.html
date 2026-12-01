@@ -129,7 +129,7 @@
 <!-- 1 -->
 <section class="slide title center" data-section="">
   <h1>An Agent the Other Agents Can't See</h1>
-  <p>Watching unattended workers from a layer they are oblivious to</p>
+  <p>Watching unattended agents, AI agents included, from a layer they cannot see</p>
   <p class="small" style="margin-top: 60px;">Hariharan Ragothaman &middot; AMD DevOps World 2026</p>
   <aside class="notes">Do not linger here. The next slide is the real opening.</aside>
 </section>
@@ -148,7 +148,7 @@ widget-operator-64d7779c55-f6d29  <span class="g">1/1     Running   0</span>    
 <span class="r">operator       Lease not renewed for 52 seconds</span>
 <span class="r">config         Git says the banner is on. The cluster says off.</span></pre>
   <p class="big" style="font-size: 54px;">Every check on these pods is passing.<br>Nothing is getting done.</p>
-  <aside class="notes">Open here, cold. Read the pod list, then the three red lines. The three red readings are real ones from the demo cluster, and the audience will see them live in a few minutes. The pod ages are set to three hours to make the point. Land the last line and pause.</aside>
+  <aside class="notes">Open here, cold. Read the pod list, then the three red lines. The three red readings are real ones from the demo cluster. The audience will see the first two live in a few minutes; the third is scenario C, which is in the repository and the backup slides. The pod ages are set to three hours to make the point. Land the last line and pause.</aside>
 </section>
 
 <!-- 3 -->
@@ -156,25 +156,26 @@ widget-operator-64d7779c55-f6d29  <span class="g">1/1     Running   0</span>    
   <h2>The problem</h2>
   <h1>Our checks live inside the thing they check</h1>
   <ul>
-    <li>Operators, CI agents and GitOps controllers act for us, unattended.</li>
+    <li>Operators, CI runners and GitOps controllers act for us, unattended. So, more and more, do AI agents: opening pull requests, fixing builds, acting on alerts.</li>
     <li>We watch them with probes, health endpoints and sidecars. Each one is written by the worker's author and answered by the worker's process.</li>
     <li>Those checks prove the process is alive. They do not prove the work is moving.</li>
     <li><strong>So a worker can be stuck for hours with every check green.</strong></li>
   </ul>
-  <aside class="notes">This is the problem statement. Who this is about: things that act on your behalf with nobody watching. How we watch them today: Ready, liveness and readiness probes, a sidecar, a /health endpoint. All of it lives in the worker's pod and asks the worker a question.</aside>
+  <aside class="notes">This is the problem statement. Say what agent means here, in one breath: "By agent I mean anything that acts for you with nobody watching. Yesterday that was controllers and CI runners. Today it is also AI agents. I will show the problem on controllers, because there I can prove it with no model in the loop, and then show why it gets worse when the worker is a model." Who this is about: things that act on your behalf with nobody watching. How we watch them today: Ready, liveness and readiness probes, a sidecar, a /health endpoint. All of it lives in the worker's pod and asks the worker a question.</aside>
 </section>
 
 <!-- 4 -->
 <section class="slide" data-section="1. Healthy and stuck" data-ends="3:00">
   <h2>What this talk sets out to show</h2>
   <p class="big" style="font-size: 52px; margin-bottom: 34px;">A watcher belongs in a layer the workers cannot see, reading what they have to leave behind.</p>
-  <p class="muted" style="margin-bottom: 14px;">In the next 25 minutes, on a live cluster:</p>
+  <p class="muted" style="margin-bottom: 14px;">First, on a live cluster:</p>
   <ol>
-    <li>Three ordinary workers get stuck while their pods read <code>1/1 Running</code>, 0 restarts.</li>
+    <li>Ordinary workers get stuck while their pods read <code>1/1 Running</code>, 0 restarts.</li>
     <li>A watcher catches each one within 30 seconds, without talking to any of them.</li>
     <li>A script checks that the workers cannot see the watcher: no client, no rules, no permission, no route.</li>
   </ol>
-  <aside class="notes">This is the premise and the promise. Say the bold sentence slowly. Then the three things they will see with their own eyes. The fourth thing, why this matters for LLM agents, comes at the end; do not give it away here.</aside>
+  <p style="margin-top: 26px;"><strong>Then:</strong> the same picture for an AI agent, where the check sits in the prompt.</p>
+  <aside class="notes">This is the premise and the promise. Say the bold sentence slowly. Then the three things they will see with their own eyes. Then say plainly that the AI agent part comes last and is argued on slides, not demonstrated: the demo is controllers, because they are deterministic.</aside>
 </section>
 
 <!-- 5 -->
@@ -256,7 +257,7 @@ widget-operator-64d7779c55-f6d29  <span class="g">1/1     Running   0</span>    
 <section class="slide center" data-section="2. The oblivious layer" data-ends="8:00">
   <p class="big">If it can see the check,<br>it will pass the check.</p>
   <p class="muted">For a Go binary, that happens by accident: the same person writes the health handler and the probe.</p>
-  <aside class="notes">Hold this thought. It comes back in the section on LLM-backed workers, where it is not an accident.</aside>
+  <aside class="notes">Hold this thought. It comes back in the section on AI agents, where it is not an accident.</aside>
 </section>
 
 <!-- 12 -->
@@ -283,33 +284,33 @@ widget-operator-64d7779c55-f6d29  <span class="g">1/1     Running   0</span>    
     <tr><td class="k">C</td><td>A config syncer</td><td>A remote base fetched with no timeout.</td></tr>
   </table>
   <p style="margin-top: 30px;">The watcher does not stage them and knows nothing about them.</p>
-  <aside class="notes">Honesty earns trust for what follows. These are common bugs, injected on purpose. Check the clock: 8:00, switch to the terminal and dashboard.</aside>
+  <aside class="notes">Honesty earns trust for what follows. These are common bugs, injected on purpose. You will run A and B live; C is built and tested, and you show it only if someone asks. Check the clock: 8:00, switch to the terminal and dashboard.</aside>
 </section>
 
 <!-- 14 -->
-<section class="slide divider center" data-section="3. Live demo" data-ends="16:00">
-  <h2>Live demo &middot; 8:00 to 16:00</h2>
+<section class="slide divider center" data-section="3. Live demo" data-ends="15:15">
+  <h2>Live demo &middot; 8:00 to 15:15</h2>
   <p class="big">Left: what the workers say.<br>Right: what the watcher says.</p>
   <pre style="margin-top: 44px; background: #1d232b;">make verify-oblivious    <span class="d"># the workers cannot see it</span>
 make wedge-operator      <span class="d"># A: the Lease goes stale</span>
 make wedge-agent         <span class="d"># B: the queue backs up</span>
-make wedge-syncer        <span class="d"># C: Git and the cluster disagree (optional)</span>
+make wedge-syncer        <span class="d"># C: Git and the cluster disagree (only if asked)</span>
 make recover             <span class="d"># a person fixes it; the watcher only reads</span></pre>
   <aside class="notes">Switch to the terminal and the dashboard now. Full steps, timings and lines are in docs/demo-runbook.md. If the cluster is unreachable, the backup stills are at the end of this deck and the recorded run is at docs/fallback/index.html.</aside>
 </section>
 
 <!-- 15 -->
-<section class="slide shot" data-section="3. Live demo" data-ends="16:00">
+<section class="slide shot" data-section="3. Live demo" data-ends="15:15">
   <h2>What you just saw</h2>
   <figure>
-    <img src="../docs/img/04-all-three-wedged.png" alt="Dashboard: four pods Ready on the left, four findings on the right">
-    <figcaption>Four pods Ready with 0 restarts. Four findings. The same cluster at the same moment.</figcaption>
+    <img src="../docs/img/03-both-wedged.png" alt="Dashboard: four pods Ready on the left, three findings on the right">
+    <figcaption>Four pods Ready with 0 restarts. Three findings. The same cluster at the same moment.</figcaption>
   </figure>
-  <aside class="notes">Back on slides at 16:00. One beat on this picture, then move on. If you skipped scenario C, say three findings.</aside>
+  <aside class="notes">Back on slides at 15:15. One beat on this picture, then move on.</aside>
 </section>
 
 <!-- 16 -->
-<section class="slide" data-section="4. When the watcher shares a layer" data-ends="20:00">
+<section class="slide" data-section="4. When the watcher shares a layer" data-ends="19:00">
   <h2>What fails when the watcher shares a layer &middot; 1 of 4</h2>
   <h1>In the worker's process</h1>
   <div class="row"><div class="label">As</div><div class="value">A health handler, or a watchdog</div></div>
@@ -322,7 +323,7 @@ make recover             <span class="d"># a person fixes it; the watcher only r
 </section>
 
 <!-- 17 -->
-<section class="slide" data-section="4. When the watcher shares a layer" data-ends="20:00">
+<section class="slide" data-section="4. When the watcher shares a layer" data-ends="19:00">
   <h2>What fails when the watcher shares a layer &middot; 2 of 4</h2>
   <h1>In the worker's pod</h1>
   <div class="row"><div class="label">As</div><div class="value">A sidecar</div></div>
@@ -333,7 +334,7 @@ make recover             <span class="d"># a person fixes it; the watcher only r
 </section>
 
 <!-- 18 -->
-<section class="slide" data-section="4. When the watcher shares a layer" data-ends="20:00">
+<section class="slide" data-section="4. When the watcher shares a layer" data-ends="19:00">
   <h2>What fails when the watcher shares a layer &middot; 3 of 4</h2>
   <h1>Behind the worker's probe</h1>
   <div class="row"><div class="label">It shares</div><div class="value">The meaning of Ready, which also gates rollouts</div></div>
@@ -347,7 +348,7 @@ make recover             <span class="d"># a person fixes it; the watcher only r
 </section>
 
 <!-- 19 -->
-<section class="slide" data-section="4. When the watcher shares a layer" data-ends="20:00">
+<section class="slide" data-section="4. When the watcher shares a layer" data-ends="19:00">
   <h2>What fails when the watcher shares a layer &middot; 4 of 4</h2>
   <h1>In the worker's prompt</h1>
   <div class="row"><div class="label">As</div><div class="value">An eval, a rubric, "confirm the tests pass before you finish"</div></div>
@@ -358,14 +359,14 @@ make recover             <span class="d"># a person fixes it; the watcher only r
 </section>
 
 <!-- 20 -->
-<section class="slide center" data-section="4. When the watcher shares a layer" data-ends="20:00">
+<section class="slide center" data-section="4. When the watcher shares a layer" data-ends="19:00">
   <h2>The rule</h2>
   <p class="big">The watcher should share nothing with the worker except the systems of record they both touch.</p>
   <aside class="notes">The apiserver, the queue, Git. Nothing else.</aside>
 </section>
 
 <!-- 21 -->
-<section class="slide" data-section="4. When the watcher shares a layer" data-ends="20:00">
+<section class="slide" data-section="4. When the watcher shares a layer" data-ends="19:00">
   <h2>What it costs</h2>
   <h1>This is not free</h1>
   <ul>
@@ -374,19 +375,19 @@ make recover             <span class="d"># a person fixes it; the watcher only r
     <li><strong>Signals are per kind of worker.</strong> Each new kind needs someone to ask what it has to leave behind.</li>
     <li><strong>It compares records; it does not see the worker.</strong> Revert a bad commit and Git matches the cluster again, with the syncer still wedged.</li>
   </ul>
-  <aside class="notes">Keep this slide if you possibly can. The room is already thinking these. The last point was tested: the finding cleared within six seconds of a revert and came back on the next commit. Check the clock: 20:00.</aside>
+  <aside class="notes">Keep this slide if you possibly can. The room is already thinking these. The last point was tested: the finding cleared within six seconds of a revert and came back on the next commit. Check the clock: 19:00.</aside>
 </section>
 
 <!-- 22 -->
-<section class="slide" data-section="5. LLM-backed workers" data-ends="23:00">
+<section class="slide" data-section="5. When the worker is an AI agent" data-ends="23:00">
   <h2>The same picture, different nouns</h2>
   <div class="diagram" data-diagram="llm" data-build="3"></div>
-  <aside class="notes">The worker is now a coding agent. The health check is "before you finish, confirm the tests pass" in its instructions, or a rubric it is graded against. That check is in the context window.</aside>
+  <aside class="notes">The worker is now an AI agent in your pipeline: a coding agent that picks up a ticket and opens a pull request, or one that acts on an alert. The health check is "before you finish, confirm the tests pass" in its instructions, or a rubric it is graded against. That check is in the context window.</aside>
 </section>
 
 <!-- 23 -->
-<section class="slide" data-section="5. LLM-backed workers" data-ends="23:00">
-  <h2>LLM-backed workers</h2>
+<section class="slide" data-section="5. When the worker is an AI agent" data-ends="23:00">
+  <h2>AI agents in the pipeline</h2>
   <h1>An eval in the prompt is a probe in the pod</h1>
   <div class="cols">
     <div class="card">
@@ -413,21 +414,47 @@ make recover             <span class="d"># a person fixes it; the watcher only r
 </section>
 
 <!-- 24 -->
-<section class="slide" data-section="5. LLM-backed workers" data-ends="23:00">
+<section class="slide" data-section="5. When the worker is an AI agent" data-ends="23:00">
+  <h2>AI watching AI</h2>
+  <h1>Can the watcher be an AI agent?</h1>
+  <div class="cols">
+    <div class="card">
+      <h3>To collect the evidence: no</h3>
+      <ul>
+        <li>Plain code with read-only access.</li>
+        <li>It fetches the diff, the CI run, the ticket state.</li>
+        <li>The same answer on every run.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>To judge the evidence: yes, if</h3>
+      <ul>
+        <li>It runs outside the worker's context.</li>
+        <li>It reads the records, not the worker's report.</li>
+        <li>Something simpler watches it.</li>
+      </ul>
+    </div>
+  </div>
+  <p style="margin-top: 30px;">A model that reads the worker's summary is a second worker. A model that reads the diff, from outside, is a watcher.</p>
+  <aside class="notes">This is the AI watching AI case. In pipeline terms: a coding agent closes a ticket and says it fixed the flaky test. Code can check that CI ran on that commit and passed, from the CI system's own record. Whether the diff does what the ticket asked is a judgment, and a model can make it, provided it is handed the records and not the first agent's summary, and its instructions are not somewhere the first agent can read. Today's watcher is plain code on purpose. This slide is argued, not built; the next one says so.</aside>
+</section>
+
+<!-- 25 -->
+<section class="slide" data-section="5. When the worker is an AI agent" data-ends="23:00">
   <h2>To be clear about what this is</h2>
   <div class="cols grow" style="align-items: start;">
     <div class="card okc">
       <h3>Built and shown today</h3>
       <ul>
         <li>A watcher for Kubernetes workers.</li>
-        <li>Four signals, three live failures.</li>
+        <li>Four signals. Two failures live, a third in the repository.</li>
         <li>A script that checks the split.</li>
       </ul>
     </div>
     <div class="card">
       <h3>Argued, not built</h3>
       <ul>
-        <li>The same pattern for LLM-backed agents.</li>
+        <li>The same pattern for AI agents, as the worker or as the judge.</li>
         <li>The prototype does not watch them today.</li>
       </ul>
     </div>
@@ -435,27 +462,28 @@ make recover             <span class="d"># a person fixes it; the watcher only r
   <aside class="notes">Say this plainly. The pattern transfers; the code does not do it yet. Check the clock: 23:00.</aside>
 </section>
 
-<!-- 25 -->
+<!-- 26 -->
 <section class="slide" data-section="6. Takeaways" data-ends="25:00">
   <h2>Three things to take home</h2>
   <ol>
     <li style="font-size: 44px; margin-bottom: 34px;">A probe tells you the process is alive. It cannot tell you the work is moving.</li>
     <li style="font-size: 44px; margin-bottom: 34px;">Watch what the worker has to leave behind, from a place it cannot see.</li>
-    <li style="font-size: 44px;">If it can see the check, it will pass the check.</li>
+    <li style="font-size: 44px;">If it can see the check, it will pass the check. An AI agent most of all.</li>
   </ol>
   <aside class="notes">Do not cut this slide.</aside>
 </section>
 
-<!-- 26 -->
+<!-- 27 -->
 <section class="slide center" data-section="6. Takeaways" data-ends="25:00">
   <h2>On Monday</h2>
-  <p class="big" style="font-size: 60px;">Pick one controller you run, and ask what it must leave behind when it is working.</p>
+  <p class="big" style="font-size: 60px;">Pick one agent you run, a controller or an AI agent, and ask what it must leave behind when it is working.</p>
   <p class="mono" style="margin-top: 60px; font-size: 32px;">github.com/hariharanragothaman/amd-devops-world-2026</p>
   <p class="muted small">The watcher, the three workers, the demo and these slides.</p>
   <aside class="notes">The repository is private until you make it public. Do that before the talk, or remove the link.</aside>
 </section>
 
 <!-- Backup -->
+<!-- 28 -->
 <section class="slide divider center" data-section="Backup">
   <h2>Backup</h2>
   <p class="big">If the cluster is unreachable</p>
@@ -463,42 +491,49 @@ make recover             <span class="d"># a person fixes it; the watcher only r
   <aside class="notes">Say that it is recorded. Then walk the five stills with the same lines as the live demo.</aside>
 </section>
 
+<!-- 29 -->
 <section class="slide shot" data-section="Backup">
   <h2>1 of 5 &middot; Healthy</h2>
   <figure><img src="../docs/img/01-healthy.png" alt="Healthy dashboard"><figcaption>Both layers agree: four pods Ready, no findings.</figcaption></figure>
   <aside class="notes">Left is the worker's layer. Right is the watcher. Same cluster, same moment.</aside>
 </section>
 
+<!-- 30 -->
 <section class="slide shot" data-section="Backup">
   <h2>2 of 5 &middot; Scenario A: the operator</h2>
   <figure><img src="../docs/img/02-operator-wedged.png" alt="Operator wedged"><figcaption>One poison widget. The Lease is stale and the spec is unobserved; the pod is still Ready.</figcaption></figure>
   <aside class="notes">LeaseNotRenewed after 16 to 19 seconds, SpecNotObserved after 20 to 25. Read "holder's pod: Running, Ready 1/1, 0 restarts".</aside>
 </section>
 
+<!-- 31 -->
 <section class="slide shot" data-section="Backup">
   <h2>3 of 5 &middot; Scenario B: the build agent</h2>
   <figure><img src="../docs/img/03-both-wedged.png" alt="Operator and build agent wedged"><figcaption>One poison job. A claimed entry sits idle while the queue grows behind it.</figcaption></figure>
   <aside class="notes">QueueStalled after 11 to 13 seconds. Point at the lag sparkline.</aside>
 </section>
 
+<!-- 32 -->
 <section class="slide shot" data-section="Backup">
   <h2>4 of 5 &middot; Scenario C: the config syncer</h2>
   <figure><img src="../docs/img/04-all-three-wedged.png" alt="All three wedged"><figcaption>One poison commit. Git says the banner is on, the cluster says off, and the syncer's pod is green.</figcaption></figure>
   <aside class="notes">GitNotApplied after 16 to 18 seconds. Four findings, four green rows.</aside>
 </section>
 
+<!-- 33 -->
 <section class="slide shot" data-section="Backup">
   <h2>5 of 5 &middot; Recovered</h2>
   <figure><img src="../docs/img/05-recovered.png" alt="Recovered"><figcaption>A person removes the inputs and restarts the workers. The watcher only reads.</figcaption></figure>
   <aside class="notes">About ten seconds from make recover to no findings.</aside>
 </section>
 
+<!-- 34 -->
 <section class="slide shot" data-section="Backup">
   <h2>Blind is not green</h2>
   <figure><img src="../docs/img/06-cannot-look.png" alt="A detector that cannot look"><figcaption>The watcher's read permission was taken away mid-run. It says it cannot look, and keeps the finding it had.</figcaption></figure>
   <aside class="notes">For the question "what if the watcher itself breaks?". Alert on the watcher's last successful look, from outside it.</aside>
 </section>
 
+<!-- 35 -->
 <section class="slide" data-section="Backup">
   <h2>Measured on the demo cluster</h2>
   <table>
@@ -514,12 +549,14 @@ make recover             <span class="d"># a person fixes it; the watcher only r
   <aside class="notes">For questions about how fast it is. The thresholds are in deploy/watcher/rules.yaml.</aside>
 </section>
 
+<!-- 36 -->
 <section class="slide" data-section="Backup">
   <h2>Questions to expect</h2>
   <table>
     <tr><td class="k">Could the worker fake the signal?</td><td>Renewing a Lease or acking a job is the work, or close to it. Faking it costs about what doing it costs.</td></tr>
     <tr><td class="k">Isn't this black-box monitoring?</td><td>Close kin. The signal is a side effect of real work, not a synthetic request, and the split is checked rather than assumed.</td></tr>
     <tr><td class="k">Why not a better health check?</td><td>You should. It will still be written by the worker's author and answered by the worker's process.</td></tr>
+    <tr><td class="k">Is the watcher an AI?</td><td>No. It is plain code with fixed rules, on purpose. A model can judge the evidence, from outside the worker's context.</td></tr>
     <tr><td class="k">Who watches the watcher?</td><td>Something outside it: alert when its last successful look goes stale.</td></tr>
     <tr><td class="k">Does it scale?</td><td>As built: polling, one replica, findings in memory. What has to grow is the list of signals.</td></tr>
   </table>
@@ -598,7 +635,7 @@ make recover             <span class="d"># a person fixes it; the watcher only r
       noArrow: 'No arrow joins these two. The worker does not know the watcher exists.'
     },
     llm: {
-      label: 'The same three columns for an LLM-backed coding agent',
+      label: 'The same three columns for an AI coding agent',
       col1: "The agent's layer", col2: 'What the work leaves behind', col3: 'The oblivious layer',
       workers: [['A coding agent', 'acting on a ticket, unattended'], ['Its instructions', '"confirm the tests pass"'], ['Its own report', '"tests pass, done"']],
       band: ['Evals in the prompt', 'all pass, all visible to the agent'],

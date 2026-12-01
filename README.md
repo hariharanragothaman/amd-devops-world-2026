@@ -3,6 +3,13 @@
 A small prototype of a watcher that Kubernetes workers cannot see, and the
 live demo for the AMD DevOps World 2026 talk of the same name.
 
+"Agent" here means anything that acts for you with nobody watching:
+operators, CI runners and GitOps controllers, and increasingly AI agents that
+open pull requests, fix builds and act on alerts. The prototype shows the
+idea on Kubernetes controllers, where it can be proved with no model in the
+loop. The talk then argues why it matters more when the worker is an AI
+agent. Neither the workers nor the watcher in this repository uses a model.
+
 The watcher runs in its own namespace under its own ServiceAccount. It never
 asks a worker how it is doing. It infers stuck work from state the worker has
 to leave behind in order to do its job at all: a Lease, an
@@ -23,7 +30,7 @@ written by the worker's author, answered by the worker's process, and they
 ask the worker a question. They prove that the goroutine which answers probes
 is alive. They do not prove that the work is moving.
 
-So an operator, a CI agent or a GitOps controller can sit at `1/1 Running`
+So an operator, a CI runner or a GitOps controller can sit at `1/1 Running`
 with zero restarts for hours while doing nothing. And a worker that can see
 the check tends to pass the check: by accident when the same person writes
 the handler and the probe, and by design when the worker is a model reading
@@ -223,7 +230,7 @@ DEMO.md      the demo as a step-by-step walk-through
 |---|---|
 | [DEMO.md](DEMO.md) | Walking the demo yourself, one step at a time, with expected output |
 | [docs/architecture.md](docs/architecture.md) | The design: invariants, signals, components, sequence diagrams, limits |
-| [docs/demo-runbook.md](docs/demo-runbook.md) | Performing the demo on stage in eight minutes: timings, lines, what to do when it goes wrong |
+| [docs/demo-runbook.md](docs/demo-runbook.md) | Performing the demo on stage in about seven minutes: timings, lines, what to do when it goes wrong |
 | [docs/talk-outline.md](docs/talk-outline.md) | The 25-minute talk, section by section |
 | [slides/index.html](slides/index.html) | The slides, with speaker notes. `make slides` opens them: arrow keys to move, `N` for notes, `T` for dark, `F` for full screen |
 | [slides/an-agent-the-other-agents-cant-see.pdf](slides/an-agent-the-other-agents-cant-see.pdf) | The same slides as a PDF. `make slides-pdf` regenerates it |
@@ -256,8 +263,9 @@ This is a prototype for a talk.
 - `GitNotApplied` compares two records and does not see the syncer. Reverting
   a bad commit clears the finding even though the syncer is still wedged.
 - The watcher exports metrics for an alerting system; it is not one.
-- It watches Kubernetes workers. The talk argues the same pattern applies to
-  LLM-backed agents; this code does not watch them.
+- It watches Kubernetes workers, with plain code. The talk argues the same
+  pattern applies to AI agents, as the worker or as a judge of the evidence;
+  this code does not watch them and contains no model.
 
 [docs/architecture.md](docs/architecture.md#limits) has the full list,
 including what was tested and how.

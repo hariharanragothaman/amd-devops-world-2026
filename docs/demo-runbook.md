@@ -1,6 +1,6 @@
 # Demo runbook
 
-Eight minutes on stage, from 8:00 to 16:00 in the talk. Everything below has
+A little over seven minutes on stage, from 8:00 to 15:15 in the talk. Everything below has
 been run end to end by `hack/rehearse.sh`; the timings are measured, not
 estimated.
 
@@ -182,10 +182,12 @@ one job a second.
 
 Three red findings on the right. Four green rows on the left. Pause.
 
-### 5b. Scenario C: the config syncer (13:45) (optional)
+### 5b. Scenario C: the config syncer (not in the planned run)
 
-Only if `QueueStalled` has been read out and the clock says 13:45 or
-earlier. Otherwise go straight to recover; nothing later depends on this.
+Built and tested, but its 45 seconds now belong to the closing section on AI
+agents. Go straight to recover. Show this only if someone asks about GitOps,
+in questions or afterwards; it takes about a minute and nothing else depends
+on it.
 
 ```
 make wedge-syncer
@@ -208,7 +210,7 @@ seconds.
 
 Four findings on the right. Four green rows on the left.
 
-### 6. Recover (14:30)
+### 6. Recover (13:45)
 
 ```
 make recover
@@ -221,7 +223,7 @@ the config syncer, whether or not you ran scenario C. Within about 10s the right
 findings move to "Recently resolved", and the sparkline falls as the backlog
 drains.
 
-Back to slides by 16:00.
+Back to slides by 15:15.
 
 ## If something goes wrong
 
