@@ -272,5 +272,4 @@ including what was tested and how.
 
 ## License
 
-No license has been chosen yet. Until one is added, the usual default
-applies: all rights reserved.
+[MIT](LICENSE).
