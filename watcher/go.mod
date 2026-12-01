@@ -1,4 +1,4 @@
-module example.com/oblivious/watcher
+module github.com/hariharanragothaman/amd-devops-world-2026/watcher
 
 go 1.27.4
 

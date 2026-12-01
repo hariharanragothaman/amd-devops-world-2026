@@ -4,10 +4,15 @@ Eight minutes on stage, from 8:00 to 16:00 in the talk. Everything below has
 been run end to end by `hack/rehearse.sh`; the timings are measured, not
 estimated.
 
+This is the stage version: timings, lines to say and what to do when it goes
+wrong. For a slower walk-through with the output to expect at each step, see
+[DEMO.md](../DEMO.md). The slides are in [slides/](../slides/index.html).
+
 ## Measured timings
 
-Unattended runs on this laptop (minikube, Docker driver, 4 CPUs, 4 GB): nine
-for scenarios A and B, five of them also running scenario C.
+Unattended runs on this laptop (minikube, Docker driver, 4 CPUs, 4 GB): ten
+for scenarios A and B, six of them also running scenario C. The last one ran
+on a cluster rebuilt from nothing.
 
 | Beat | Measured | What you are waiting for |
 |---|---|---|
@@ -15,13 +20,13 @@ for scenarios A and B, five of them also running scenario C.
 | `make verify-oblivious` | 2 to 4s | 12 checks |
 | `make verify-oblivious PROBE=1` | 8s | 13 checks, including the network probe |
 | Poison widget to `LeaseNotRenewed` | 16 to 19s | 3s watchdog, then 12s of no renewal |
-| Poison widget to `SpecNotObserved` | 20 to 24s | 20s with no `observedGeneration` |
+| Poison widget to `SpecNotObserved` | 20 to 25s | 20s with no `observedGeneration` |
 | Poison job to `QueueStalled` | 11 to 13s | 10s idle in the pending list |
 | Good commit to applied in the cluster | 1 to 3s | The syncer's next 2s poll |
-| Poison commit to `GitNotApplied` | 17 to 18s | 15s of the cluster differing from Git |
+| Poison commit to `GitNotApplied` | 16 to 18s | 15s of the cluster differing from Git |
 | `make recover` to no findings | 7 to 10s | Stuck pods killed, new leader, job acked, commit reverted |
 | `make demo-up` on a running cluster with empty namespaces | 11s | Everything redeployed, images already loaded |
-| `make demo-up` from no cluster | 42s | Measured before the Git server was added; not re-measured since |
+| `make demo-up` from no cluster | 54s | Cluster created, three images built and loaded, everything deployed; base images already downloaded |
 
 ## Screen layout
 
@@ -137,9 +142,9 @@ make wedge-operator
 
 Then be quiet for a moment and point at the left pane. It will not change.
 
-- **16 to 18s:** the Lease signal turns red and `LeaseNotRenewed` appears.
+- **16 to 19s:** the Lease signal turns red and `LeaseNotRenewed` appears.
   Read the evidence: "holder's pod: Running, Ready 1/1, 0 restarts".
-- **21 to 22s:** `SpecNotObserved` appears above it.
+- **20 to 25s:** `SpecNotObserved` appears above it.
 
 > Two independent records say this operator stopped working. Every probe
 > says it is fine.
@@ -195,7 +200,7 @@ The Git signal on the right shows the new commit at once, with "0 of 1
 applied, waiting". It is not red yet: a healthy syncer takes a couple of
 seconds.
 
-- **17 to 18s:** `GitNotApplied` appears on top. Read: "data.holiday_banner
+- **16 to 18s:** `GitNotApplied` appears on top. Read: "data.holiday_banner
   is off, Git says on", then "writer's pod: Running, Ready 1/1, 0 restarts".
 
 > Git says one thing. The cluster says another. The pod whose job is to make
@@ -244,6 +249,17 @@ kubectl --context devopsworld set env deploy/widget-operator -n workers WATCHDOG
 make wedge-operator      # wait 25s: only SpecNotObserved fires
 make recover
 kubectl --context devopsworld set env deploy/widget-operator -n workers WATCHDOG-
+```
+
+**"What if the operator releases its Lease when it steps down?"** About a
+minute. The Lease is left with no holder, the Lease signal disappears, and
+`SpecNotObserved` is the only finding:
+
+```
+kubectl --context devopsworld set env deploy/widget-operator -n workers RELEASE_LEASE=on
+make wedge-operator      # wait 25s: only SpecNotObserved fires
+make recover
+kubectl --context devopsworld set env deploy/widget-operator -n workers RELEASE_LEASE-
 ```
 
 **"Would that script really catch a leak?"** About 20 seconds:

@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"example.com/oblivious/watcher/internal/detect"
-	"example.com/oblivious/watcher/internal/findings"
+	"github.com/hariharanragothaman/amd-devops-world-2026/watcher/internal/detect"
+	"github.com/hariharanragothaman/amd-devops-world-2026/watcher/internal/findings"
 )
 
 const (

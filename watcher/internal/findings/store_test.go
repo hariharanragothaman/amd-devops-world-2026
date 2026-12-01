@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"example.com/oblivious/watcher/internal/detect"
+	"github.com/hariharanragothaman/amd-devops-world-2026/watcher/internal/detect"
 )
 
 func TestStoreLifecycle(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"example.com/oblivious/watcher/internal/detect"
+	"github.com/hariharanragothaman/amd-devops-world-2026/watcher/internal/detect"
 )
 
 const resolvedHistory = 20

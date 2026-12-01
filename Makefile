@@ -165,6 +165,14 @@ rehearse: ## Run the whole demo unattended, timing every beat
 record: ## Rehearse while recording the dashboard into docs/fallback/ (needs `make dashboard`)
 	hack/record.sh
 
+.PHONY: slides
+slides: ## Open the slide deck (arrow keys to move, N for notes, T for dark, F for full screen)
+	open slides/index.html
+
+.PHONY: slides-pdf
+slides-pdf: ## Export the slide deck to slides/an-agent-the-other-agents-cant-see.pdf
+	hack/slides-pdf.sh
+
 .PHONY: findings
 findings: ## Print the watcher's current findings as JSON
 	@$(K) get --raw "/api/v1/namespaces/oblivious-system/pods/$$($(K) get pod -n oblivious-system -l app.kubernetes.io/name=watcher -o jsonpath='{.items[0].metadata.name}'):8080/proxy/api/findings"

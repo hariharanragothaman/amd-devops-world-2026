@@ -36,7 +36,7 @@ import (
 	"k8s.io/client-go/rest"
 	"sigs.k8s.io/yaml"
 
-	"example.com/demoworkers/internal/health"
+	"github.com/hariharanragothaman/amd-devops-world-2026/workers/internal/health"
 )
 
 const (

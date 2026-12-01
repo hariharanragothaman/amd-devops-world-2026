@@ -35,7 +35,7 @@ import (
 	"k8s.io/client-go/tools/leaderelection/resourcelock"
 	"k8s.io/client-go/util/workqueue"
 
-	"example.com/demoworkers/internal/health"
+	"github.com/hariharanragothaman/amd-devops-world-2026/workers/internal/health"
 )
 
 // Lease timings are short so the demo moves quickly. Production operators
@@ -93,6 +93,10 @@ func main() {
 		LeaseDuration: leaseDuration,
 		RenewDeadline: renewDeadline,
 		RetryPeriod:   retryPeriod,
+		// RELEASE_LEASE=on makes the operator give the Lease up when it
+		// steps down, as many operators are configured to. The Lease is
+		// then left with no holder rather than a stale one.
+		ReleaseOnCancel: os.Getenv("RELEASE_LEASE") == "on",
 		Callbacks: leaderelection.LeaderCallbacks{
 			OnStartedLeading: func(ctx context.Context) {
 				log.Printf("leader: %s acquired lease %s/%s", identity, namespace, leaseName)

@@ -55,6 +55,43 @@ document is about keeping it that way.
 | What the worker can see | The probe path, the sidecar, the health handler | Nothing |
 | Fails when | The process dies | The work stops |
 
+## Where everything runs
+
+```mermaid
+flowchart TB
+  subgraph nsWorkers ["namespace: workers"]
+    Operator[widget-operator]
+    Agent[build-agent]
+    Producer[job-producer]
+    Syncer[config-syncer]
+  end
+  subgraph nsQueue ["namespace: queue"]
+    Redis[("Redis stream: builds")]
+  end
+  subgraph nsSource ["namespace: source"]
+    Git[("Git repository: shop-config")]
+  end
+  subgraph controlPlane ["control plane"]
+    API[apiserver]
+  end
+  subgraph nsWatcher ["namespace: oblivious-system"]
+    Watcher[watcher]
+  end
+  Operator -->|"Lease, Widget status"| API
+  Syncer -->|"apply ConfigMap"| API
+  Syncer -->|fetch| Git
+  Producer -->|XADD| Redis
+  Agent -->|"XREADGROUP, XACK"| Redis
+  Watcher -->|"get and list, read-only ClusterRole"| API
+  Watcher -->|"XINFO and XPENDING, read-only ACL user"| Redis
+  Watcher -->|"fetch only"| Git
+```
+
+Every arrow out of `oblivious-system` is a read of a system of record. No
+arrow goes into it: the watcher has no Service, a NetworkPolicy denies all
+ingress, and the dashboard is reached by port-forward through the kubelet.
+No arrow joins the watcher to a worker pod in either direction.
+
 ## The split, and how each part is checked
 
 Every row is asserted by `make verify-oblivious`, which exits non-zero if any
@@ -235,10 +272,57 @@ sequenceDiagram
 ```
 
 Measured on the demo cluster, from applying the widget: `LeaseNotRenewed`
-after 16 to 19s, `SpecNotObserved` after 20 to 24s. Scenario B:
-`QueueStalled` after 11 to 13s. Scenario C: `GitNotApplied` after 17 to 18s,
-where a good commit reaches the cluster in 1 to 3s. Recovery clears
-everything in 7 to 10s.
+after 16 to 19s, `SpecNotObserved` after 20 to 25s.
+
+## Scenario B, end to end
+
+```mermaid
+sequenceDiagram
+  participant You
+  participant Q as Redis stream
+  participant Agent as build_agent
+  participant Kubelet
+  participant W as watcher
+  You->>Q: XADD the poison job
+  Agent->>Q: XREADGROUP claims it
+  Agent->>Agent: build blocks
+  Note over Agent: never acks, never claims again
+  Note over Q: the producer keeps adding one job a second
+  Kubelet->>Agent: GET /healthz and /readyz
+  Agent-->>Kubelet: 200 ok
+  loop every 2s
+    W->>Q: XINFO GROUPS and XPENDING
+  end
+  Note over W: claimed entry idle for 10s while lag grows
+  W->>W: QueueStalled
+```
+
+Measured: `QueueStalled` after 11 to 13s.
+
+## Scenario C, end to end
+
+```mermaid
+sequenceDiagram
+  participant You
+  participant Git
+  participant Sync as config_syncer
+  participant API as apiserver
+  participant W as watcher
+  You->>Git: merge the poison commit
+  Sync->>Git: where is main?
+  Git-->>Sync: a new commit
+  Sync->>Sync: render blocks
+  Note over Sync: probes still answer 200, nothing is applied
+  loop every 2s
+    W->>Git: where is main?
+    W->>API: get ConfigMap feature-flags
+  end
+  Note over W: live object differs from Git for 15s and nothing has written it
+  W->>W: GitNotApplied
+```
+
+Measured: `GitNotApplied` after 16 to 18s, where a good commit reaches the
+cluster in 1 to 3s. `make recover` clears all three scenarios in 7 to 10s.
 
 ## What fails when the watcher shares a layer
 
@@ -254,9 +338,12 @@ everything in 7 to 10s.
 
 - **Deliberate faults.** All three wedges are injected through a demo-only field.
   They reproduce common bugs; they are not found in the wild here.
-- **Unheld Leases are ignored.** An operator configured to release its Lease
-  on shutdown would leave no holder, and the `lease` detector would say
-  nothing. `SpecNotObserved` still would. Not tested.
+- **Unheld Leases are ignored.** An operator that releases its Lease when it
+  steps down leaves no holder, and the `lease` detector says nothing.
+  Tested by running the operator with `RELEASE_LEASE=on`: 35 seconds after
+  the poison widget the Lease had no holder, the Lease signal had gone from
+  the dashboard, and `SpecNotObserved` was the only finding. One more reason
+  for two signals.
 - **Holder identity is assumed to start with the pod name**, as client-go
   identities conventionally do.
 - **Cluster-wide read.** The ClusterRoleBinding grants read on leases, pods
@@ -272,8 +359,11 @@ everything in 7 to 10s.
   and no check for objects that were deleted from Git but still exist. The
   watcher may read only ConfigMaps named in its ClusterRole, so a new object
   in the repository needs a line of RBAC before it can be compared. Until
-  then the read is refused and the detector reports an error, not a verdict
-  (by construction; not exercised on the cluster).
+  then the read is refused and the detector reports an error, not a verdict.
+  Tested by taking the permission away while a finding was open: the
+  dashboard showed "The gitops detector cannot look", the finding stayed,
+  and the detector resumed when the permission came back
+  (`docs/img/06-cannot-look.png`).
 - **The Git server is anonymous.** `git://` has no authentication. Anything
   that can reach it can fetch; nothing can push. A real repository would
   give the watcher its own read-only credential, as the queue does.
@@ -305,4 +395,6 @@ demo/        widgets.yaml, poison-widget.yaml, poison-job.sh, git-commit.sh
 hack/        verify-oblivious.sh, rehearse.sh, recover.sh, gen-secrets.sh,
              preload-images.sh, screenshot.sh, record.sh, flags.sh
 docs/        this file, talk-outline.md, demo-runbook.md, img/, fallback/
+slides/      the slide deck: index.html and a PDF export
+DEMO.md      the demo as a step-by-step walk-through
 ```

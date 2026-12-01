@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"example.com/oblivious/watcher/internal/engine"
+	"github.com/hariharanragothaman/amd-devops-world-2026/watcher/internal/engine"
 )
 
 //go:embed index.html

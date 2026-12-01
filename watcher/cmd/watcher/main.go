@@ -26,11 +26,11 @@ import (
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
 
-	"example.com/oblivious/watcher/internal/config"
-	"example.com/oblivious/watcher/internal/detect"
-	"example.com/oblivious/watcher/internal/engine"
-	"example.com/oblivious/watcher/internal/findings"
-	"example.com/oblivious/watcher/internal/ui"
+	"github.com/hariharanragothaman/amd-devops-world-2026/watcher/internal/config"
+	"github.com/hariharanragothaman/amd-devops-world-2026/watcher/internal/detect"
+	"github.com/hariharanragothaman/amd-devops-world-2026/watcher/internal/engine"
+	"github.com/hariharanragothaman/amd-devops-world-2026/watcher/internal/findings"
+	"github.com/hariharanragothaman/amd-devops-world-2026/watcher/internal/ui"
 )
 
 func main() {

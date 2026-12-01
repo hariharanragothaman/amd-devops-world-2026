@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>An Agent the Other Agents Can't See</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  The slide deck for the talk. One file, no network needed.
+
+  Keys:  Right, Space, PageDown   next slide
+         Left, PageUp             previous slide
+         Home, End                first and last slide
+         N                        speaker notes on or off
+         T                        light or dark
+         F                        full screen
+
+  To export a PDF: make slides-pdf
+-->
+<style>
+  :root {
+    --bg: #ffffff; --fg: #15191e; --muted: #5b6672; --line: #d5dae0; --panel: #f3f5f7;
+    --ok: #1a7f37; --ok-bg: #e2f5e7; --bad: #c5221f; --bad-bg: #fde8e7; --warn: #8a5a00; --warn-bg: #fff3d6;
+    --accent: #1f5fbf; --code-bg: #14181d; --code-fg: #e6eaef;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  html.dark {
+    --bg: #101317; --fg: #e9edf2; --muted: #9aa5b1; --line: #2c333b; --panel: #191e24;
+    --ok: #4cc26b; --ok-bg: #12301b; --bad: #ff7b72; --bad-bg: #3a1614; --warn: #e3b341; --warn-bg: #33270a;
+    --accent: #79b0ff; --code-bg: #0a0c0f; --code-fg: #e6eaef;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: var(--sans); }
+  #stage { position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; transform-origin: 0 0; background: var(--bg); color: var(--fg); }
+  .slide { position: absolute; inset: 0; padding: 70px 100px 90px; display: none; flex-direction: column; background: var(--bg); color: var(--fg); }
+  .slide.current { display: flex; }
+
+  h1 { font-size: 64px; line-height: 1.12; margin: 0 0 28px; letter-spacing: -0.01em; }
+  h2 { font-size: 30px; font-weight: 600; color: var(--muted); margin: 0 0 14px; text-transform: uppercase; letter-spacing: 0.06em; }
+  p, li { font-size: 36px; line-height: 1.35; }
+  p { margin: 0 0 22px; }
+  ul, ol { margin: 0; padding-left: 1.1em; }
+  li { margin-bottom: 18px; }
+  li li, .small li { font-size: 30px; margin-bottom: 10px; }
+  .small p, p.small { font-size: 28px; }
+  .muted { color: var(--muted); }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  strong { font-weight: 700; }
+  code, .mono { font-family: var(--mono); font-size: 0.88em; }
+  .center { justify-content: center; }
+  .grow { flex: 1; min-height: 0; }
+
+  .title h1 { font-size: 92px; margin-bottom: 36px; }
+  .title p { font-size: 38px; color: var(--muted); }
+  .big { font-size: 76px; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+  .big + p { margin-top: 36px; }
+  .divider { background: var(--code-bg); color: var(--code-fg); }
+  .divider h2 { color: #9aa5b1; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 28px 34px; }
+  .card h3 { margin: 0 0 14px; font-size: 32px; }
+  .card.okc { background: var(--ok-bg); border-color: transparent; }
+  .card.badc { background: var(--bad-bg); border-color: transparent; }
+  .card.okc h3 { color: var(--ok); } .card.badc h3 { color: var(--bad); }
+  .card p, .card li { font-size: 30px; }
+  .card p:last-child, .card ul:last-child li:last-child { margin-bottom: 0; }
+
+  pre { background: var(--code-bg); color: var(--code-fg); font-family: var(--mono); font-size: 25px; line-height: 1.45;
+        padding: 26px 32px; border-radius: 12px; margin: 0 0 22px; overflow: hidden; white-space: pre; }
+  pre .g { color: #6fdd8b; } pre .r { color: #ff8a80; } pre .d { color: #8b97a4; } pre .y { color: #f0c05a; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 29px; line-height: 1.3; }
+  th { text-align: left; font-size: 22px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+       padding: 0 18px 12px 0; border-bottom: 2px solid var(--line); font-weight: 600; }
+  td { padding: 16px 18px 16px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td:last-child, th:last-child { padding-right: 0; }
+  tr:last-child td { border-bottom: none; }
+  td.k { font-weight: 700; white-space: nowrap; }
+
+  figure { margin: 0; display: flex; flex-direction: column; min-height: 0; flex: 1; }
+  figure img { flex: 1; min-height: 0; width: 100%; object-fit: contain; object-position: top center; border: 1px solid var(--line); border-radius: 10px; background: #f6f7f9; }
+  figcaption { font-size: 26px; color: var(--muted); margin-top: 14px; }
+  .shot { padding: 50px 80px 80px; }
+  .shot h2 { margin-bottom: 18px; }
+
+  .row { display: grid; grid-template-columns: 330px 1fr; gap: 0 40px; align-items: baseline; margin-bottom: 26px; }
+  .row .label { font-size: 26px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+  .row .value { font-size: 38px; line-height: 1.3; }
+
+  .diagram { flex: 1; min-height: 0; }
+  .diagram svg { width: 100%; height: 100%; }
+  .diagram .box { fill: var(--panel); stroke: var(--line); stroke-width: 2; }
+  .diagram .band { fill: var(--ok-bg); stroke: none; }
+  .diagram .wbox { fill: var(--bg); stroke: var(--accent); stroke-width: 3; }
+  .diagram .fbox { fill: var(--bad-bg); stroke: none; }
+  .diagram text { fill: var(--fg); font-family: var(--sans); font-size: 26px; }
+  .diagram text.h { font-size: 23px; font-weight: 600; fill: var(--muted); letter-spacing: 0.05em; }
+  .diagram text.s { font-size: 21px; fill: var(--muted); }
+  .diagram text.okt { fill: var(--ok); font-weight: 600; }
+  .diagram text.badt { fill: var(--bad); font-weight: 700; }
+  .diagram text.note { font-size: 24px; fill: var(--bad); font-weight: 600; }
+  .diagram .write { stroke: var(--fg); stroke-width: 2.5; fill: none; }
+  .diagram .read { stroke: var(--accent); stroke-width: 2.5; fill: none; stroke-dasharray: 9 7; }
+  .diagram .frame { fill: none; stroke: var(--line); stroke-width: 2; stroke-dasharray: 4 6; }
+  .diagram .arrowhead { fill: var(--fg); } .diagram .arrowhead.readh { fill: var(--accent); }
+  [data-build="1"] .b2, [data-build="1"] .b3, [data-build="2"] .b3 { visibility: hidden; }
+
+  #footer { position: absolute; left: 100px; right: 100px; bottom: 30px; display: flex; justify-content: space-between;
+            font-size: 20px; color: var(--muted); }
+  #notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 38%; overflow: auto; background: rgba(12, 14, 17, 0.94);
+           color: #e9edf2; font-size: 20px; line-height: 1.5; padding: 16px 28px; display: none; }
+  #notes.on { display: block; }
+  .notes { display: none; }
+
+  @media print {
+    @page { size: 1600px 900px; margin: 0; }
+    html, body { height: auto; overflow: visible; background: #fff; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    #stage { position: static; transform: none !important; width: auto; height: auto; }
+    .slide { display: flex; position: relative; width: 1600px; height: 900px; page-break-after: always; break-after: page; overflow: hidden; }
+    #footer, #notes { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- 1 -->
+<section class="slide title center" data-section="">
+  <h1>An Agent the Other Agents Can't See</h1>
+  <p>Watching unattended workers from a layer they are oblivious to</p>
+  <p class="small" style="margin-top: 60px;">Hariharan Ragothaman &middot; AMD DevOps World 2026</p>
+  <aside class="notes">Do not linger here. The next slide is the real opening.</aside>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-section="1. Healthy and stuck" data-ends="3:00">
+  <h2>A Tuesday afternoon</h2>
+  <pre>$ kubectl get pods -n workers
+NAME                              READY   STATUS    RESTARTS   AGE
+build-agent-774f788dcd-zpccz      <span class="g">1/1     Running   0</span>          3h
+config-syncer-768f7cd85-9xtl7     <span class="g">1/1     Running   0</span>          3h
+job-producer-5d7c4f47b7-mwlxw     <span class="g">1/1     Running   0</span>          3h
+widget-operator-64d7779c55-f6d29  <span class="g">1/1     Running   0</span>          3h</pre>
+  <pre><span class="d"># the same cluster, the same moment</span>
+<span class="r">build queue    30 jobs waiting, up from 20 ten seconds ago</span>
+<span class="r">operator       Lease not renewed for 52 seconds</span>
+<span class="r">config         Git says the banner is on. The cluster says off.</span></pre>
+  <p class="big" style="font-size: 54px;">Every check on these pods is passing.<br>Nothing is getting done.</p>
+  <aside class="notes">Open here, cold. Read the pod list, then the three red lines. The three red readings are real ones from the demo cluster, and the audience will see them live in a few minutes. The pod ages are set to three hours to make the point. Land the last line and pause.</aside>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-section="1. Healthy and stuck" data-ends="3:00">
+  <h2>The problem</h2>
+  <h1>Our checks live inside the thing they check</h1>
+  <ul>
+    <li>Operators, CI agents and GitOps controllers act for us, unattended.</li>
+    <li>We watch them with probes, health endpoints and sidecars. Each one is written by the worker's author and answered by the worker's process.</li>
+    <li>Those checks prove the process is alive. They do not prove the work is moving.</li>
+    <li><strong>So a worker can be stuck for hours with every check green.</strong></li>
+  </ul>
+  <aside class="notes">This is the problem statement. Who this is about: things that act on your behalf with nobody watching. How we watch them today: Ready, liveness and readiness probes, a sidecar, a /health endpoint. All of it lives in the worker's pod and asks the worker a question.</aside>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-section="1. Healthy and stuck" data-ends="3:00">
+  <h2>What this talk sets out to show</h2>
+  <p class="big" style="font-size: 52px; margin-bottom: 34px;">A watcher belongs in a layer the workers cannot see, reading what they have to leave behind.</p>
+  <p class="muted" style="margin-bottom: 14px;">In the next 25 minutes, on a live cluster:</p>
+  <ol>
+    <li>Three ordinary workers get stuck while their pods read <code>1/1 Running</code>, 0 restarts.</li>
+    <li>A watcher catches each one within 30 seconds, without talking to any of them.</li>
+    <li>A script checks that the workers cannot see the watcher: no client, no rules, no permission, no route.</li>
+  </ol>
+  <aside class="notes">This is the premise and the promise. Say the bold sentence slowly. Then the three things they will see with their own eyes. The fourth thing, why this matters for LLM agents, comes at the end; do not give it away here.</aside>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-section="1. Healthy and stuck" data-ends="3:00">
+  <h2>How we watch workers today</h2>
+  <div class="cols grow">
+    <div>
+      <ul>
+        <li>Ready, and <code>RESTARTS 0</code></li>
+        <li>Liveness and readiness probes</li>
+        <li>A <code>/healthz</code> handler</li>
+        <li>A sidecar that scrapes it</li>
+        <li>A watchdog inside the process</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What they have in common</h3>
+      <ul>
+        <li>They live in the worker's pod.</li>
+        <li>The worker's author wrote them.</li>
+        <li>They ask the worker a question, and the worker answers.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="big" style="font-size: 46px;">A probe proves that the goroutine which answers probes is alive.</p>
+  <aside class="notes">The line to land is the last one. Check the clock: this section ends at 3:00.</aside>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-section="2. The oblivious layer" data-ends="8:00">
+  <h2>The worker's layer</h2>
+  <div class="diagram" data-diagram="k8s" data-build="1"></div>
+  <aside class="notes">Build one of three. Three workers. Everything in this column is something the worker can see and, mostly, something the worker wrote.</aside>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-section="2. The oblivious layer" data-ends="8:00">
+  <h2>What the work leaves behind</h2>
+  <div class="diagram" data-diagram="k8s" data-build="2"></div>
+  <aside class="notes">Build two. To do its job at all, each worker has to write something somewhere else. A leader has to renew its Lease. A controller has to record the generation it acted on. A consumer has to claim work and ack it. A syncer has to make the cluster match Git. Nobody designed these as health signals.</aside>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-section="2. The oblivious layer" data-ends="8:00">
+  <h2>The oblivious layer</h2>
+  <div class="diagram" data-diagram="k8s" data-build="3"></div>
+  <aside class="notes">Build three. The watcher reads the middle column. Point at the gap between the left column and the right: there is no arrow. The rest of the talk is about keeping it that way.</aside>
+</section>
+
+<!-- 9 -->
+<section class="slide" data-section="2. The oblivious layer" data-ends="8:00">
+  <h2>What "oblivious" means here</h2>
+  <h1>The worker has</h1>
+  <ul>
+    <li><strong>No client</strong> for the watcher. Separate Go modules, separate images.</li>
+    <li><strong>No copy of its rules.</strong> One ConfigMap, in a namespace the worker cannot read.</li>
+    <li><strong>No mention of it</strong> in any manifest or object where the worker lives.</li>
+    <li><strong>No route to it.</strong> No Service to resolve, and ingress is denied.</li>
+  </ul>
+  <p class="muted">And the watcher has read-only access: no exec, no proxy, no logs.</p>
+  <aside class="notes">Concrete, not aspirational. Each of these is checked by a script in the demo.</aside>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-section="2. The oblivious layer" data-ends="8:00">
+  <h2>What a worker has to leave behind</h2>
+  <table>
+    <tr><th>To do its job, it must</th><th>The watcher reads</th><th>Stuck looks like</th></tr>
+    <tr><td>Renew its Lease</td><td>The Lease, in the apiserver</td><td>Not renewed for two lease durations</td></tr>
+    <tr><td>Record the spec it acted on</td><td><code>generation</code> and <code>observedGeneration</code></td><td>The gap stays open for 20s</td></tr>
+    <tr><td>Claim a job, then ack it</td><td>The queue's pending list and lag</td><td>A claimed job idle while work piles up</td></tr>
+    <tr><td>Make the cluster match Git</td><td>The branch head and the live object</td><td>They differ and nothing is writing</td></tr>
+  </table>
+  <p style="margin-top: 34px;">Faking any of these costs about as much as doing the work.</p>
+  <aside class="notes">A signal is usable when the worker cannot do its job without producing it. Thresholds are short for the demo.</aside>
+</section>
+
+<!-- 11 -->
+<section class="slide center" data-section="2. The oblivious layer" data-ends="8:00">
+  <p class="big">If it can see the check,<br>it will pass the check.</p>
+  <p class="muted">For a Go binary, that happens by accident: the same person writes the health handler and the probe.</p>
+  <aside class="notes">Hold this thought. It comes back in the section on LLM-backed workers, where it is not an accident.</aside>
+</section>
+
+<!-- 12 -->
+<section class="slide" data-section="2. The oblivious layer" data-ends="8:00">
+  <h2>Two layers</h2>
+  <table>
+    <tr><th></th><th>Worker's layer</th><th>Oblivious layer</th></tr>
+    <tr><td class="k">Who writes the check</td><td>The worker's author</td><td>Someone else</td></tr>
+    <tr><td class="k">What is checked</td><td>An answer the worker gives</td><td>A side effect the worker cannot avoid</td></tr>
+    <tr><td class="k">What the worker can see</td><td>The probe path, the sidecar, the handler</td><td>Nothing</td></tr>
+    <tr><td class="k">Fails when</td><td>The process dies</td><td>The work stops</td></tr>
+  </table>
+  <aside class="notes">One table to carry into the demo.</aside>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-section="2. The oblivious layer" data-ends="8:00">
+  <h2>Before the demo, one thing to be straight about</h2>
+  <h1>The workers are ordinary. Each has one deliberate bug.</h1>
+  <table>
+    <tr><th></th><th>Worker</th><th>The bug, triggered by one poison input</th></tr>
+    <tr><td class="k">A</td><td>An operator</td><td>A call with no deadline. Its own watchdog then makes it worse.</td></tr>
+    <tr><td class="k">B</td><td>A build agent</td><td>A subprocess waited on with no timeout.</td></tr>
+    <tr><td class="k">C</td><td>A config syncer</td><td>A remote base fetched with no timeout.</td></tr>
+  </table>
+  <p style="margin-top: 30px;">The watcher does not stage them and knows nothing about them.</p>
+  <aside class="notes">Honesty earns trust for what follows. These are common bugs, injected on purpose. Check the clock: 8:00, switch to the terminal and dashboard.</aside>
+</section>
+
+<!-- 14 -->
+<section class="slide divider center" data-section="3. Live demo" data-ends="16:00">
+  <h2>Live demo &middot; 8:00 to 16:00</h2>
+  <p class="big">Left: what the workers say.<br>Right: what the watcher says.</p>
+  <pre style="margin-top: 44px; background: #1d232b;">make verify-oblivious    <span class="d"># the workers cannot see it</span>
+make wedge-operator      <span class="d"># A: the Lease goes stale</span>
+make wedge-agent         <span class="d"># B: the queue backs up</span>
+make wedge-syncer        <span class="d"># C: Git and the cluster disagree (optional)</span>
+make recover             <span class="d"># a person fixes it; the watcher only reads</span></pre>
+  <aside class="notes">Switch to the terminal and the dashboard now. Full steps, timings and lines are in docs/demo-runbook.md. If the cluster is unreachable, the backup stills are at the end of this deck and the recorded run is at docs/fallback/index.html.</aside>
+</section>
+
+<!-- 15 -->
+<section class="slide shot" data-section="3. Live demo" data-ends="16:00">
+  <h2>What you just saw</h2>
+  <figure>
+    <img src="../docs/img/04-all-three-wedged.png" alt="Dashboard: four pods Ready on the left, four findings on the right">
+    <figcaption>Four pods Ready with 0 restarts. Four findings. The same cluster at the same moment.</figcaption>
+  </figure>
+  <aside class="notes">Back on slides at 16:00. One beat on this picture, then move on. If you skipped scenario C, say three findings.</aside>
+</section>
+
+<!-- 16 -->
+<section class="slide" data-section="4. When the watcher shares a layer" data-ends="20:00">
+  <h2>What fails when the watcher shares a layer &middot; 1 of 4</h2>
+  <h1>In the worker's process</h1>
+  <div class="row"><div class="label">As</div><div class="value">A health handler, or a watchdog</div></div>
+  <div class="row"><div class="label">It shares</div><div class="value">The runtime, the author, and the worker's ideas about how to recover</div></div>
+  <div class="row"><div class="label">So it misses</div><div class="value">A stuck work goroutine next to a healthy HTTP goroutine</div></div>
+  <div class="card badc" style="margin-top: 16px;">
+    <p><strong>You saw both.</strong> The handler answered 200 for the whole demo. The operator's watchdog was right about the problem, and its polite fix is what made the failure silent.</p>
+  </div>
+  <aside class="notes">Each step closer to the worker is one more thing the watcher has in common with what it is watching. Tie every row to something they just saw.</aside>
+</section>
+
+<!-- 17 -->
+<section class="slide" data-section="4. When the watcher shares a layer" data-ends="20:00">
+  <h2>What fails when the watcher shares a layer &middot; 2 of 4</h2>
+  <h1>In the worker's pod</h1>
+  <div class="row"><div class="label">As</div><div class="value">A sidecar</div></div>
+  <div class="row"><div class="label">It shares</div><div class="value">Lifecycle, node, network identity, usually the ServiceAccount, and a place in the worker's manifest</div></div>
+  <div class="row"><div class="label">So it misses</div><div class="value">Anything that takes the pod with it, and anything the worker's endpoint does not admit to</div></div>
+  <p class="muted" style="margin-top: 16px;">It tends to end up scraping the worker's own endpoint: a self-report with extra steps.</p>
+  <aside class="notes">Second to cut if running long.</aside>
+</section>
+
+<!-- 18 -->
+<section class="slide" data-section="4. When the watcher shares a layer" data-ends="20:00">
+  <h2>What fails when the watcher shares a layer &middot; 3 of 4</h2>
+  <h1>Behind the worker's probe</h1>
+  <div class="row"><div class="label">It shares</div><div class="value">The meaning of Ready, which also gates rollouts</div></div>
+  <div class="row"><div class="label">So it misses</div><div class="value">The work. And making it stricter has side effects.</div></div>
+  <div class="card" style="margin-top: 16px;">
+    <h3>A story from building this demo</h3>
+    <p>I tied the operator's readiness to holding the Lease. Stricter, so better? Rolling updates deadlocked: the new pod could not become Ready until the old one let go, and the old one was not removed until the new one was Ready.</p>
+  </div>
+  <p style="margin-top: 26px;"><strong>The probe has a day job. It cannot also be the monitor.</strong></p>
+  <aside class="notes">True story from this repository. The readiness was first wired to "informer cache synced", which only happened once the pod held the Lease.</aside>
+</section>
+
+<!-- 19 -->
+<section class="slide" data-section="4. When the watcher shares a layer" data-ends="20:00">
+  <h2>What fails when the watcher shares a layer &middot; 4 of 4</h2>
+  <h1>In the worker's prompt</h1>
+  <div class="row"><div class="label">As</div><div class="value">An eval, a rubric, "confirm the tests pass before you finish"</div></div>
+  <div class="row"><div class="label">It shares</div><div class="value">The context window</div></div>
+  <div class="row"><div class="label">So it misses</div><div class="value">Whatever the worker can satisfy by reading the check</div></div>
+  <p class="muted" style="margin-top: 16px;">More on this in a minute.</p>
+  <aside class="notes">A bridge to the next section. Keep it short.</aside>
+</section>
+
+<!-- 20 -->
+<section class="slide center" data-section="4. When the watcher shares a layer" data-ends="20:00">
+  <h2>The rule</h2>
+  <p class="big">The watcher should share nothing with the worker except the systems of record they both touch.</p>
+  <aside class="notes">The apiserver, the queue, Git. Nothing else.</aside>
+</section>
+
+<!-- 21 -->
+<section class="slide" data-section="4. When the watcher shares a layer" data-ends="20:00">
+  <h2>What it costs</h2>
+  <h1>This is not free</h1>
+  <ul>
+    <li><strong>It reads widely.</strong> Cluster-wide read on Leases and pods is a real permission to hand out.</li>
+    <li><strong>It can be blind.</strong> Blind must not look green: alert on the watcher's last successful look, from outside it.</li>
+    <li><strong>Signals are per kind of worker.</strong> Each new kind needs someone to ask what it has to leave behind.</li>
+    <li><strong>It compares records; it does not see the worker.</strong> Revert a bad commit and Git matches the cluster again, with the syncer still wedged.</li>
+  </ul>
+  <aside class="notes">Keep this slide if you possibly can. The room is already thinking these. The last point was tested: the finding cleared within six seconds of a revert and came back on the next commit. Check the clock: 20:00.</aside>
+</section>
+
+<!-- 22 -->
+<section class="slide" data-section="5. LLM-backed workers" data-ends="23:00">
+  <h2>The same picture, different nouns</h2>
+  <div class="diagram" data-diagram="llm" data-build="3"></div>
+  <aside class="notes">The worker is now a coding agent. The health check is "before you finish, confirm the tests pass" in its instructions, or a rubric it is graded against. That check is in the context window.</aside>
+</section>
+
+<!-- 23 -->
+<section class="slide" data-section="5. LLM-backed workers" data-ends="23:00">
+  <h2>LLM-backed workers</h2>
+  <h1>An eval in the prompt is a probe in the pod</h1>
+  <div class="cols">
+    <div class="card">
+      <h3>What the agent says</h3>
+      <ul>
+        <li>"I changed these files."</li>
+        <li>"The tests pass."</li>
+        <li>"Done."</li>
+        <li>Forty tool calls.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What it had to leave behind</h3>
+      <ul>
+        <li>The diff.</li>
+        <li>CI results from a runner it does not control.</li>
+        <li>The ticket and the queue.</li>
+        <li>State that moved, or did not.</li>
+      </ul>
+    </div>
+  </div>
+  <p style="margin-top: 30px;">For a Go binary, passing a visible check was an accident of authorship. For a model, it is the expected behaviour of something optimising against text it can read.</p>
+  <aside class="notes">Many tool calls and nothing changed is the Lease that stopped renewing. The same split applies: the watcher's rules are not in the prompt, not in a repository the agent can read, and not reachable by a tool the agent holds.</aside>
+</section>
+
+<!-- 24 -->
+<section class="slide" data-section="5. LLM-backed workers" data-ends="23:00">
+  <h2>To be clear about what this is</h2>
+  <div class="cols grow" style="align-items: start;">
+    <div class="card okc">
+      <h3>Built and shown today</h3>
+      <ul>
+        <li>A watcher for Kubernetes workers.</li>
+        <li>Four signals, three live failures.</li>
+        <li>A script that checks the split.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Argued, not built</h3>
+      <ul>
+        <li>The same pattern for LLM-backed agents.</li>
+        <li>The prototype does not watch them today.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Say this plainly. The pattern transfers; the code does not do it yet. Check the clock: 23:00.</aside>
+</section>
+
+<!-- 25 -->
+<section class="slide" data-section="6. Takeaways" data-ends="25:00">
+  <h2>Three things to take home</h2>
+  <ol>
+    <li style="font-size: 44px; margin-bottom: 34px;">A probe tells you the process is alive. It cannot tell you the work is moving.</li>
+    <li style="font-size: 44px; margin-bottom: 34px;">Watch what the worker has to leave behind, from a place it cannot see.</li>
+    <li style="font-size: 44px;">If it can see the check, it will pass the check.</li>
+  </ol>
+  <aside class="notes">Do not cut this slide.</aside>
+</section>
+
+<!-- 26 -->
+<section class="slide center" data-section="6. Takeaways" data-ends="25:00">
+  <h2>On Monday</h2>
+  <p class="big" style="font-size: 60px;">Pick one controller you run, and ask what it must leave behind when it is working.</p>
+  <p class="mono" style="margin-top: 60px; font-size: 32px;">github.com/hariharanragothaman/amd-devops-world-2026</p>
+  <p class="muted small">The watcher, the three workers, the demo and these slides.</p>
+  <aside class="notes">The repository is private until you make it public. Do that before the talk, or remove the link.</aside>
+</section>
+
+<!-- Backup -->
+<section class="slide divider center" data-section="Backup">
+  <h2>Backup</h2>
+  <p class="big">If the cluster is unreachable</p>
+  <p style="color: #9aa5b1;">Five stills from a real run, in order. A recorded run that plays in real time is at <code>docs/fallback/index.html</code>.</p>
+  <aside class="notes">Say that it is recorded. Then walk the five stills with the same lines as the live demo.</aside>
+</section>
+
+<section class="slide shot" data-section="Backup">
+  <h2>1 of 5 &middot; Healthy</h2>
+  <figure><img src="../docs/img/01-healthy.png" alt="Healthy dashboard"><figcaption>Both layers agree: four pods Ready, no findings.</figcaption></figure>
+  <aside class="notes">Left is the worker's layer. Right is the watcher. Same cluster, same moment.</aside>
+</section>
+
+<section class="slide shot" data-section="Backup">
+  <h2>2 of 5 &middot; Scenario A: the operator</h2>
+  <figure><img src="../docs/img/02-operator-wedged.png" alt="Operator wedged"><figcaption>One poison widget. The Lease is stale and the spec is unobserved; the pod is still Ready.</figcaption></figure>
+  <aside class="notes">LeaseNotRenewed after 16 to 19 seconds, SpecNotObserved after 20 to 25. Read "holder's pod: Running, Ready 1/1, 0 restarts".</aside>
+</section>
+
+<section class="slide shot" data-section="Backup">
+  <h2>3 of 5 &middot; Scenario B: the build agent</h2>
+  <figure><img src="../docs/img/03-both-wedged.png" alt="Operator and build agent wedged"><figcaption>One poison job. A claimed entry sits idle while the queue grows behind it.</figcaption></figure>
+  <aside class="notes">QueueStalled after 11 to 13 seconds. Point at the lag sparkline.</aside>
+</section>
+
+<section class="slide shot" data-section="Backup">
+  <h2>4 of 5 &middot; Scenario C: the config syncer</h2>
+  <figure><img src="../docs/img/04-all-three-wedged.png" alt="All three wedged"><figcaption>One poison commit. Git says the banner is on, the cluster says off, and the syncer's pod is green.</figcaption></figure>
+  <aside class="notes">GitNotApplied after 16 to 18 seconds. Four findings, four green rows.</aside>
+</section>
+
+<section class="slide shot" data-section="Backup">
+  <h2>5 of 5 &middot; Recovered</h2>
+  <figure><img src="../docs/img/05-recovered.png" alt="Recovered"><figcaption>A person removes the inputs and restarts the workers. The watcher only reads.</figcaption></figure>
+  <aside class="notes">About ten seconds from make recover to no findings.</aside>
+</section>
+
+<section class="slide shot" data-section="Backup">
+  <h2>Blind is not green</h2>
+  <figure><img src="../docs/img/06-cannot-look.png" alt="A detector that cannot look"><figcaption>The watcher's read permission was taken away mid-run. It says it cannot look, and keeps the finding it had.</figcaption></figure>
+  <aside class="notes">For the question "what if the watcher itself breaks?". Alert on the watcher's last successful look, from outside it.</aside>
+</section>
+
+<section class="slide" data-section="Backup">
+  <h2>Measured on the demo cluster</h2>
+  <table>
+    <tr><th>From</th><th>To</th><th>Seconds</th></tr>
+    <tr><td>Poison widget</td><td><code>LeaseNotRenewed</code></td><td>16 to 19</td></tr>
+    <tr><td>Poison widget</td><td><code>SpecNotObserved</code></td><td>20 to 25</td></tr>
+    <tr><td>Poison job</td><td><code>QueueStalled</code></td><td>11 to 13</td></tr>
+    <tr><td>Poison commit</td><td><code>GitNotApplied</code></td><td>16 to 18</td></tr>
+    <tr><td>Good commit</td><td>Applied in the cluster</td><td>1 to 3</td></tr>
+    <tr><td><code>make recover</code></td><td>No findings</td><td>7 to 10</td></tr>
+  </table>
+  <p class="muted small" style="margin-top: 26px;">Ten unattended runs for A and B, six for C. minikube on a laptop; thresholds shortened for the demo.</p>
+  <aside class="notes">For questions about how fast it is. The thresholds are in deploy/watcher/rules.yaml.</aside>
+</section>
+
+<section class="slide" data-section="Backup">
+  <h2>Questions to expect</h2>
+  <table>
+    <tr><td class="k">Could the worker fake the signal?</td><td>Renewing a Lease or acking a job is the work, or close to it. Faking it costs about what doing it costs.</td></tr>
+    <tr><td class="k">Isn't this black-box monitoring?</td><td>Close kin. The signal is a side effect of real work, not a synthetic request, and the split is checked rather than assumed.</td></tr>
+    <tr><td class="k">Why not a better health check?</td><td>You should. It will still be written by the worker's author and answered by the worker's process.</td></tr>
+    <tr><td class="k">Who watches the watcher?</td><td>Something outside it: alert when its last successful look goes stale.</td></tr>
+    <tr><td class="k">Does it scale?</td><td>As built: polling, one replica, findings in memory. What has to grow is the list of signals.</td></tr>
+  </table>
+  <aside class="notes">Longer answers are in docs/talk-outline.md.</aside>
+</section>
+
+<div id="footer"><span id="section"></span><span id="counter"></span></div>
+</div>
+<div id="notes"></div>
+
+<script>
+(function () {
+  // The layer diagram, drawn once and reused with different nouns.
+  // Marker ids are unique per copy: a marker inside a hidden slide does not
+  // render, so two diagrams must not share one.
+  function layers(d, id) {
+    var W = 1400, H = 640, bw = 380, c1 = 10, c2 = 510, c3 = 1010;
+    var workerY = [70, 170, 270], stateY = [70, 170, 270, 370], bh = 76;
+    var out = ['<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + d.label + '">',
+      '<defs><marker id="aw' + id + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="arrowhead" d="M0 0 L10 5 L0 10 z"/></marker>',
+      '<marker id="ar' + id + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="arrowhead readh" d="M0 0 L10 5 L0 10 z"/></marker></defs>'];
+    function text(x, y, cls, s) { return '<text x="' + x + '" y="' + y + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + s + '</text>'; }
+    function box(x, y, h, cls, line1, line2) {
+      var s = '<rect class="' + cls + '" x="' + x + '" y="' + y + '" width="' + bw + '" height="' + h + '" rx="10"/>';
+      if (line2) return s + text(x + 20, y + h / 2 - 4, '', line1) + text(x + 20, y + h / 2 + 24, 's', line2);
+      return s + text(x + 20, y + h / 2 + 9, '', line1);
+    }
+
+    // Column 1: the worker's layer.
+    out.push(text(c1, 40, 'h', d.col1.toUpperCase()));
+    d.workers.forEach(function (w, i) { out.push(box(c1, workerY[i], bh, 'box', w[0], w[1])); });
+    out.push('<rect class="band" x="' + c1 + '" y="386" width="' + bw + '" height="' + bh + '" rx="10"/>');
+    out.push(text(c1 + 20, 386 + 34, 'okt', d.band[0]) + text(c1 + 20, 386 + 60, 's', d.band[1]));
+
+    // Column 2: state left behind.
+    out.push('<g class="b2">' + text(c2, 40, 'h', d.col2.toUpperCase()));
+    d.states.forEach(function (s, i) { out.push(box(c2, stateY[i], bh, 'box', s[0], s[1])); });
+    d.writes.forEach(function (pair) {
+      var y1 = workerY[pair[0]] + bh / 2, y2 = stateY[pair[1]] + bh / 2;
+      out.push('<path class="write" marker-end="url(#aw' + id + ')" d="M' + (c1 + bw) + ' ' + y1 + ' C' + (c1 + bw + 60) + ' ' + y1 + ', ' + (c2 - 60) + ' ' + y2 + ', ' + (c2 - 4) + ' ' + y2 + '"/>');
+    });
+    out.push(text(c1 + bw + 14, 492, 's', d.writeLabel) + '</g>');
+
+    // Column 3: the oblivious layer.
+    out.push('<g class="b3">' + text(c3, 40, 'h', d.col3.toUpperCase()));
+    out.push('<rect class="wbox" x="' + c3 + '" y="120" width="' + bw + '" height="150" rx="10"/>');
+    out.push(text(c3 + 20, 164, '', '<tspan font-weight="700">' + d.watcher[0] + '</tspan>'));
+    out.push(text(c3 + 20, 198, 's', d.watcher[1]) + text(c3 + 20, 226, 's', d.watcher[2]) + text(c3 + 20, 254, 's', d.watcher[3]));
+    out.push('<rect class="fbox" x="' + c3 + '" y="330" width="' + bw + '" height="' + bh + '" rx="10"/>');
+    out.push(text(c3 + 20, 330 + 34, 'badt', d.findings[0]) + text(c3 + 20, 330 + 60, 's', d.findings[1]));
+    out.push('<path class="read" marker-end="url(#ar' + id + ')" d="M' + (c3 + bw / 2) + ' 270 L' + (c3 + bw / 2) + ' 326"/>');
+    stateY.forEach(function (y) {
+      var y2 = y + bh / 2;
+      out.push('<path class="read" marker-end="url(#ar' + id + ')" d="M' + c3 + ' 195 C' + (c3 - 60) + ' 195, ' + (c2 + bw + 60) + ' ' + y2 + ', ' + (c2 + bw + 4) + ' ' + y2 + '"/>');
+    });
+    out.push(text(c2 + bw + 14, 492, 's', d.readLabel));
+    out.push('<path class="frame" d="M' + (c1 + bw / 2) + ' 560 L' + (c1 + bw / 2) + ' 596 L' + (c3 + bw / 2) + ' 596 L' + (c3 + bw / 2) + ' 560"/>');
+    out.push('<text class="note" x="' + (W / 2) + '" y="630" text-anchor="middle">' + d.noArrow + '</text></g>');
+
+    out.push('</svg>');
+    return out.join('');
+  }
+
+  var diagrams = {
+    k8s: {
+      label: 'Three columns: the worker layer, the state the workers leave behind, and the oblivious layer that reads it',
+      col1: "The worker's layer", col2: 'What the work leaves behind', col3: 'The oblivious layer',
+      workers: [['widget-operator', 'a leader-elected controller'], ['build-agent', 'a queue consumer'], ['config-syncer', 'a GitOps controller']],
+      band: ['Probes, /healthz, Ready', 'all green, all answered by the worker'],
+      states: [['A Lease', 'renewed while it leads'], ['observedGeneration', 'written after it acts on a spec'],
+               ['The queue', 'pending list and lag'], ['Live objects', 'next to the head of the Git branch']],
+      writes: [[0, 0], [0, 1], [1, 2], [2, 3]],
+      writeLabel: 'writes, because it has to', readLabel: 'reads, and only reads',
+      watcher: ['watcher', 'its own namespace', 'its own ServiceAccount', 'no Service, no ingress'],
+      findings: ['Findings', 'work is stuck, with the evidence'],
+      noArrow: 'No arrow joins these two. The worker does not know the watcher exists.'
+    },
+    llm: {
+      label: 'The same three columns for an LLM-backed coding agent',
+      col1: "The agent's layer", col2: 'What the work leaves behind', col3: 'The oblivious layer',
+      workers: [['A coding agent', 'acting on a ticket, unattended'], ['Its instructions', '"confirm the tests pass"'], ['Its own report', '"tests pass, done"']],
+      band: ['Evals in the prompt', 'all pass, all visible to the agent'],
+      states: [['The diff', 'what actually changed'], ['CI results', 'from a runner it does not control'],
+               ['The ticket and the queue', 'did the state move?'], ['Tool calls', 'next to what they changed']],
+      writes: [[0, 0], [0, 1], [0, 2], [0, 3]],
+      writeLabel: 'leaves behind, because it has to', readLabel: 'reads, and only reads',
+      watcher: ['watcher', 'rules not in the prompt', 'not in a repository it can read', 'not behind a tool it holds'],
+      findings: ['Findings', 'said done, nothing moved'],
+      noArrow: 'No arrow joins these two. The check is not in the context window.'
+    }
+  };
+  document.querySelectorAll('[data-diagram]').forEach(function (el, i) {
+    el.innerHTML = layers(diagrams[el.getAttribute('data-diagram')], i);
+  });
+
+  var stage = document.getElementById('stage');
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var notes = document.getElementById('notes');
+  var current = 0;
+
+  function fit() {
+    var scale = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
+    stage.style.transform = 'scale(' + scale + ') translate(-50%, -50%)';
+  }
+  function show(n) {
+    current = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function (s, i) { s.classList.toggle('current', i === current); });
+    var s = slides[current];
+    var section = s.getAttribute('data-section') || '';
+    var ends = s.getAttribute('data-ends');
+    document.getElementById('section').textContent = section + (ends ? '  \u00b7  section ends at ' + ends : '');
+    document.getElementById('counter').textContent = (current + 1) + ' / ' + slides.length;
+    document.getElementById('footer').style.color = s.classList.contains('divider') ? '#9aa5b1' : '';
+    var aside = s.querySelector('.notes');
+    notes.textContent = aside ? aside.textContent : '';
+    if (location.hash !== '#' + (current + 1)) history.replaceState(null, '', '#' + (current + 1));
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    switch (e.key) {
+      case 'ArrowRight': case 'PageDown': case ' ': case 'Enter': e.preventDefault(); show(current + 1); break;
+      case 'ArrowLeft': case 'PageUp': case 'Backspace': e.preventDefault(); show(current - 1); break;
+      case 'Home': show(0); break;
+      case 'End': show(slides.length - 1); break;
+      case 'n': case 'N': notes.classList.toggle('on'); break;
+      case 't': case 'T': document.documentElement.classList.toggle('dark'); break;
+      case 'f': case 'F':
+        if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen();
+        break;
+    }
+  });
+  window.addEventListener('resize', fit);
+  window.addEventListener('hashchange', function () { show((parseInt(location.hash.slice(1), 10) || 1) - 1); });
+  if (/[?&]theme=dark/.test(location.search)) document.documentElement.classList.add('dark');
+  fit();
+  show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+})();
+</script>
+</body>
+</html>

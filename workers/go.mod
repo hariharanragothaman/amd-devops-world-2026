@@ -1,4 +1,4 @@
-module example.com/demoworkers
+module github.com/hariharanragothaman/amd-devops-world-2026/workers
 
 go 1.27.4
 

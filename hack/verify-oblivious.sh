@@ -13,8 +13,8 @@ source hack/lib.sh
 WORKER_NAMESPACES=(workers queue source)
 WATCHER_NAMESPACE=oblivious-system
 WATCHER_SA="system:serviceaccount:${WATCHER_NAMESPACE}:watcher"
-WATCHER_MODULE="example.com/oblivious/watcher"
-WORKERS_MODULE="example.com/demoworkers"
+WATCHER_MODULE="github.com/hariharanragothaman/amd-devops-world-2026/watcher"
+WORKERS_MODULE="github.com/hariharanragothaman/amd-devops-world-2026/workers"
 # Any of these appearing on the worker side would be the worker knowing.
 MENTIONS='oblivious|watcher'
 

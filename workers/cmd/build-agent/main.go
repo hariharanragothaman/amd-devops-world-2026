@@ -20,7 +20,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
-	"example.com/demoworkers/internal/health"
+	"github.com/hariharanragothaman/amd-devops-world-2026/workers/internal/health"
 )
 
 func main() {
